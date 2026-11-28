@@ -1,0 +1,193 @@
+# Bill Samjho
+
+**AI that explains, audits and predicts your electricity bill, in Urdu and English.**
+
+Upload a photo of your bill. Bill Samjho reads it, recomputes it from the official tariff
+**in plain code** (not the LLM), explains every charge in simple Urdu, flags anything that looks wrong,
+and drafts a complaint letter. **Slab Guard** goes one step further and warns you *before* you cross
+the 200-unit protected-slab limit.
+
+> This README is the master plan. Nothing gets built until **Phase 0** (data and permissions) is done.
+> Once the owner says **"yes go"**, Claude works through Phase 0, stops only for items marked **YOU**,
+> and then builds Phases 1–10 in order without further questions.
+
+---
+
+## How "yes go" works
+
+1. Claude goes through the **Phase 0 checklist** top to bottom.
+   - Items marked **CLAUDE** it does itself.
+   - Items marked **YOU** it asks for once, with exact steps, and waits.
+2. When every Phase 0 box is ticked, Claude builds **Phase 1 → Phase 10** in order.
+   - Each phase ends with its "done when" check passing, then a commit and push.
+   - Claude only stops when it hits a real blocker: a failing AWS permission, missing data, or a decision
+     that changes the product. It does not stop for style choices; the defaults below apply.
+3. Progress is tracked by ticking the boxes in this README.
+
+---
+
+## Hackathon constraints
+
+| Item | Value |
+|---|---|
+| Real deadline | **Treat Mon 30 Nov 2026, evening PKT, as final.** The page says 1 Dec 03:00 PKT, but the schedule says 30 Nov. Target submitting by **21:00 PKT, 30 Nov**. |
+| Code rule | All code is written during the hackathon. This repo was created on 29 Nov 2026. |
+| Round 2 | An on-the-spot AWS task, so the architecture has a slot for almost any AWS service. |
+| AI help | Check the rules on AI-assisted code. If allowed, disclose it on Devpost. The owner must understand the code well enough for Round 2. |
+| Scope | **One utility only: LESCO residential electricity.** |
+
+---
+
+## Product scope
+
+### Must-have (the core demo, built first)
+- [ ] Upload a bill photo; extract units, previous/current reading, billing month, slab, every charge line, taxes, due date and total.
+- [ ] **Confirm screen:** the user checks and edits the extracted numbers before the audit. This is the safety net *and* a demo feature.
+- [ ] **Tariff engine** (plain code) recomputes the bill and shows the difference: "you were charged Rs. Z, the tariff says Rs. Y".
+- [ ] Explanation card in Urdu and English, plus a list of flags (wrong slab, overcharge, arrears, estimated reading and so on).
+
+### Should-have
+- [ ] What-if: "N fewer units would have put you in a cheaper slab and saved Rs. X."
+- [ ] Protected-slab warning: crossing 200 units loses protected status for 6 months, with the cost shown. *Verify this rule in Phase 0.*
+- [ ] Voice playback of the explanation (Polly, or the browser's speech API if Urdu isn't supported).
+- [ ] Complaint letter generator (Urdu/English, ready to print or send).
+- [ ] **Slab Guard:** log meter readings (photo or manual), forecast units by month-end, and send an alert before the 200 line is crossed.
+
+### Nice-to-have (only if time is left)
+- [ ] Bill history chart (month over month).
+- [ ] Due-date reminder email.
+- [ ] Cognito login (guest mode always stays on, so judges can try it without signing up).
+
+### Cut
+Gas and water bills, multiple DISCOs, commercial tariffs, WhatsApp bot, native mobile app, payments.
+
+---
+
+## Architecture
+
+```
+ Browser (React on Amplify)
+   │  1. get presigned URL            ┌──────────────────────────── Step Functions ─────────────────────────────┐
+   ├──► API Gateway ─► Lambda         │                                                                           │
+   │  2. PUT photo ─► S3 ──event──►   │  Extract (Textract) ─► Normalize (Bedrock → JSON) ─► save as "needs      │
+   │                                  │  confirmation"                                                            │
+   │  3. user confirms numbers ──►    │  Audit (Lambda: tariff engine) ─► Explain (Bedrock) ─► Voice (Polly)     │
+   │                                  │  ─► save result                                                           │
+   │  4. poll result ◄── DynamoDB ◄───┘                                                                           │
+   │
+   └── Slab Guard: readings ─► DynamoDB ─► forecast Lambda ─► EventBridge Scheduler ─► SNS (email alert)
+```
+
+| Service | Job | Cost note |
+|---|---|---|
+| S3 | Bill and meter photos (presigned upload, auto-delete after 7 days) | Free at demo scale |
+| API Gateway + Lambda | API and all glue logic | Free at demo scale |
+| Step Functions | Extract → confirm → audit → explain pipeline | Free at demo scale |
+| Textract | OCR of the printed bill (English-printed fields) | Limited free usage, fine for a demo |
+| Bedrock | Normalizes OCR to strict JSON, writes the Urdu/English explanation and complaint letter | **Uses credits.** Cheapest model that works. |
+| Polly | Voice playback | Check whether Urdu is supported; fallback is the browser's speech API |
+| Translate | Backup Urdu translation if needed | Limited free usage |
+| DynamoDB | Bills, audit results, meter readings | Free at demo scale |
+| EventBridge Scheduler + SNS | Slab Guard reminders and alerts (email, not SMS) | Free at demo scale |
+| Cognito | Optional login | Free at demo scale |
+| Amplify Hosting | Live frontend link | Free at demo scale |
+| CloudWatch | Logs and a small dashboard for the demo | Free at demo scale |
+
+**Rule:** the LLM never decides money. It only reads and explains. All amounts come from the tariff engine
+and every number can be traced to the tariff source in `data/tariffs/`.
+
+### Tech defaults (used unless the owner changes them)
+- TypeScript everywhere; Node 22.
+- Infrastructure as code: **AWS CDK (TypeScript)**, so one command deploys everything.
+- Frontend: **React + Vite**, hosted on Amplify.
+- Region: **us-east-1** (confirm Textract and the chosen Bedrock model are both available there in Phase 0).
+- Repo layout:
+  ```
+  packages/tariff/   tariff engine + tests (pure code, no AWS)
+  backend/           Lambda handlers
+  infra/             CDK stack
+  frontend/          React app
+  data/tariffs/      official tariff tables + source links
+  data/bills/        sample bills (git-ignored, never committed)
+  docs/              rules, demo script, Devpost text
+  ```
+
+---
+
+## Phase 0: data and permissions
+
+### A. Accounts and access
+- [x] **CLAUDE:** create the local repo at `C:\Users\huzai\bill-samjho`, with commits authored by the owner's git identity.
+- [ ] **YOU:** sign in to GitHub when Git Credential Manager opens the browser on first push. The repo stays **private** until submission, then gets made **public** (Devpost judges need to see it).
+- [ ] **YOU:** confirm the email in your git config is one of the emails on your GitHub account (Settings → Emails), so GitHub shows the commits as yours.
+- [ ] **YOU:** have an AWS account ready, and tell Claude whether it's on the new free plan (credits) or the older free tier.
+- [ ] **YOU:** create a **budget alert** (for example $5) in AWS Billing → Budgets. Do this before anything is deployed.
+- [ ] **CLAUDE (with your OK):** install the AWS CLI (`winget install Amazon.AWSCLI`) and check that the AWS CDK runs.
+- [ ] **YOU:** sign the CLI in yourself (`aws configure sso`, or `aws configure` with an IAM user's keys). **Never paste keys into chat.**
+- [ ] **CLAUDE:** check the sign-in with `aws sts get-caller-identity`, then run `cdk bootstrap` in us-east-1.
+- [ ] **YOU:** open Bedrock in the console (us-east-1) and confirm you can run **Claude Haiku** (or **Amazon Nova Lite** as the fallback) in the playground. Anthropic models may ask for a one-time use-case form, so fill it in **now**, because approval can take time.
+- [ ] **CLAUDE:** check Textract, Polly (is Urdu supported?) and Translate from the CLI and record the results here.
+- [ ] **YOU (later, Phase 7):** click the SNS "confirm subscription" email for Slab Guard alerts.
+
+### B. Data
+- [ ] **YOU:** put **3–5 photos of real LESCO bills** in `data/bills/` (cover or blur name, reference number and address). This folder is git-ignored. Different months and unit counts help, ideally one under 200 units and one over.
+- [ ] **YOU:** put **2–3 photos of an electricity meter display** in `data/meters/` (for Slab Guard).
+- [ ] **CLAUDE:** find the **current official tariff** (NEPRA determination / government notification for LESCO residential): slab rates, protected vs unprotected rules, fixed charges, FPA/QTA handling, electricity duty, GST and any other fixed line items. Save it as `data/tariffs/lesco-residential.json` with the source URL and date for every number.
+- [ ] **YOU:** check that tariff file against your own bills. The rule is: **if the engine can't reproduce your real bill within a few rupees, the tariff data is wrong, not the bill.**
+- [ ] **YOU:** paste the hackathon page link and the full rules text into `docs/hackathon-rules.md` (judging criteria, submission requirements, AI policy, required tracks and tags).
+
+### C. Decisions (defaults apply if no answer)
+- [ ] Team size and who does what. *Default: the owner plus Claude; the owner reviews every phase.*
+- [ ] Track. *Default: Track 3 (Health, Education & Social Impact), with Track 2 as a secondary fit.*
+- [ ] Tech defaults above. *Default: accepted.*
+
+**Phase 0 is done when** every box above is ticked and `aws sts get-caller-identity`, a Bedrock test call and a
+Textract test call all succeed.
+
+---
+
+## Build plan (after Phase 0)
+
+| # | Phase | Done when | Est. |
+|---|---|---|---|
+| 1 | **Skeleton:** workspace layout, TypeScript config, lint, scripts | `npm run build` and `npm test` pass on an empty project | 30m |
+| 2 | **Tariff engine** in `packages/tariff` | Unit tests recompute every sample bill within ±Rs. 5 (or the gap is explained) | 1h |
+| 3 | **Extraction:** presigned upload, Textract, Bedrock JSON normalizer with strict schema | All sample bills extract into valid JSON; mistakes are listed | 1–1.5h |
+| 4 | **Pipeline:** CDK stack with S3, Step Functions, DynamoDB, API; deployed | Upload → extracted JSON appears in DynamoDB on the real AWS stack | 1h |
+| 5 | **Frontend core:** upload, confirm/edit screen, result card, flags, Urdu/English toggle | Full flow works on desktop and phone sizes against the deployed API | 1.5h |
+| 6 | **Explain + voice + letter:** Bedrock explanation, what-if, protected-slab warning, Polly or browser voice, complaint letter | Each sample bill gets a correct explanation; numbers in the text match the engine | 1h |
+| 7 | **Slab Guard:** readings (photo or manual), forecast, EventBridge schedule, SNS alert | A test reading near 200 units sends a real alert email | 2h |
+| 8 | **Login (optional):** Cognito, guest mode kept | Sign-up/in works; guest mode still works | 45m |
+| 9 | **Deploy:** Amplify live link, CloudWatch dashboard, smoke test | A judge can open the link on a phone and finish the flow | 45m |
+| 10 | **Submission kit:** final README, architecture diagram, demo script, Devpost text, AI disclosure | Owner has recorded the 2–3 min video and submitted | 1.5h |
+
+### Timeline
+- **Sun 29 Nov:** Phase 0, then Phases 1–5.
+- **Mon 30 Nov, morning:** Phases 6–9.
+- **Mon 30 Nov, afternoon:** Phase 10 and recording the demo.
+- **Mon 30 Nov, by 21:00 PKT:** submit. Never in the last hour.
+
+If time runs short, cut from the bottom in this order: login → bill history → Slab Guard photo reading (keep manual entry) → voice.
+
+---
+
+## Risks
+
+| Risk | Mitigation |
+|---|---|
+| Tariff numbers wrong | Official sources only, a source link per number, tested against real bills |
+| OCR misreads the bill | Confirm/edit screen before every audit; Textract only needs the English-printed fields |
+| Meter photo unreadable | Manual entry fallback; the forecast works the same either way |
+| Polly has no Urdu voice | Browser speech API fallback, stated honestly on Devpost |
+| Bedrock access delayed | Amazon Nova Lite fallback; request access in Phase 0 |
+| Surprise AWS bill | Budget alert first, cheapest model, S3 auto-delete, `cdk destroy` after judging |
+| Over-engineering eats the time | Phase order is fixed: one end-to-end path works before anything is added |
+
+---
+
+## Ground rules
+- **Commits are authored by the owner** (the git config identity). No AI co-author lines in commit messages.
+- **Never commit secrets or real bills.** `.env*`, `data/bills/*` and `data/meters/*` are git-ignored.
+- **Claude never types passwords, keys or tokens.** The owner signs in to GitHub and AWS themselves.
+- **Not financial or legal advice:** the app explains and flags, and the user decides. This line is shown in the UI.
+- After the hackathon: `cdk destroy` to remove all AWS resources.

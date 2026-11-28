@@ -1,0 +1,26 @@
+# dependencies and builds
+node_modules/
+dist/
+build/
+cdk.out/
+*.tsbuildinfo
+coverage/
+
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+.aws/
+
+# real user data: never commit
+data/bills/*
+!data/bills/.gitkeep
+data/meters/*
+!data/meters/.gitkeep
+
+# editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
