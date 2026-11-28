@@ -118,7 +118,7 @@ and every number can be traced to the tariff source in `data/tariffs/`.
 
 ### A. Accounts and access
 - [x] **CLAUDE:** create the local repo at `C:\Users\huzai\bill-samjho`, with commits authored by the owner's git identity.
-- [ ] **YOU:** sign in to GitHub when Git Credential Manager opens the browser on first push. The repo stays **private** until submission, then gets made **public** (Devpost judges need to see it).
+- [x] **YOU:** connect GitHub: the repo is at https://github.com/huzaifa596/bill-samjho and was first pushed on 29 Nov 2026. The repo stays **private** until submission, then gets made **public** (Devpost judges need to see it).
 - [ ] **YOU:** confirm the email in your git config is one of the emails on your GitHub account (Settings → Emails), so GitHub shows the commits as yours.
 - [ ] **YOU:** have an AWS account ready, and tell Claude whether it's on the new free plan (credits) or the older free tier.
 - [ ] **YOU:** create a **budget alert** (for example $5) in AWS Billing → Budgets. Do this before anything is deployed.
