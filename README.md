@@ -122,8 +122,8 @@ and every number can be traced to the tariff source in `data/tariffs/`.
 - [ ] **YOU:** confirm the email in your git config is one of the emails on your GitHub account (Settings → Emails), so GitHub shows the commits as yours.
 - [ ] **YOU:** have an AWS account ready, and tell Claude whether it's on the new free plan (credits) or the older free tier.
 - [ ] **YOU:** create a **budget alert** (for example $5) in AWS Billing → Budgets. Do this before anything is deployed.
-- [ ] **CLAUDE (with your OK):** install the AWS CLI (`winget install Amazon.AWSCLI`) and check that the AWS CDK runs.
-- [ ] **YOU:** sign the CLI in yourself (`aws configure sso`, or `aws configure` with an IAM user's keys). **Never paste keys into chat.**
+- [x] **CLAUDE:** install the AWS CLI (aws-cli 2.42.5 installed) and check that the AWS CDK runs (CDK 2.1149.0 via `npx aws-cdk`).
+- [ ] **YOU:** sign the CLI in yourself. The easiest way is `aws login`, which opens the browser and uses your console sign-in. The alternatives are `aws configure sso`, or `aws configure` with an IAM user's keys. **Never paste keys into chat.**
 - [ ] **CLAUDE:** check the sign-in with `aws sts get-caller-identity`, then run `cdk bootstrap` in us-east-1.
 - [ ] **YOU:** open Bedrock in the console (us-east-1) and confirm you can run **Claude Haiku** (or **Amazon Nova Lite** as the fallback) in the playground. Anthropic models may ask for a one-time use-case form, so fill it in **now**, because approval can take time.
 - [ ] **CLAUDE:** check Textract, Polly (is Urdu supported?) and Translate from the CLI and record the results here.
@@ -132,7 +132,8 @@ and every number can be traced to the tariff source in `data/tariffs/`.
 ### B. Data
 - [ ] **YOU:** put **3–5 photos of real LESCO bills** in `data/bills/` (cover or blur name, reference number and address). This folder is git-ignored. Different months and unit counts help, ideally one under 200 units and one over.
 - [ ] **YOU:** put **2–3 photos of an electricity meter display** in `data/meters/` (for Slab Guard).
-- [ ] **CLAUDE:** find the **current official tariff** (NEPRA determination / government notification for LESCO residential): slab rates, protected vs unprotected rules, fixed charges, FPA/QTA handling, electricity duty, GST and any other fixed line items. Save it as `data/tariffs/lesco-residential.json` with the source URL and date for every number.
+- [x] **CLAUDE:** find the **current official tariff** and save it as `data/tariffs/lesco-residential.json` with its source.
+  Result: S.R.O. 279(I)/2026 (12 Feb 2026), Annex-A-1. It is still current; the 12 Nov 2026 S.R.O. 2100 only covers industrial and agricultural consumers. See "Phase 0 findings" below.
 - [ ] **YOU:** check that tariff file against your own bills. The rule is: **if the engine can't reproduce your real bill within a few rupees, the tariff data is wrong, not the bill.**
 - [ ] **YOU:** paste the hackathon page link and the full rules text into `docs/hackathon-rules.md` (judging criteria, submission requirements, AI policy, required tracks and tags).
 
@@ -140,6 +141,19 @@ and every number can be traced to the tariff source in `data/tariffs/`.
 - [ ] Team size and who does what. *Default: the owner plus Claude; the owner reviews every phase.*
 - [ ] Track. *Default: Track 3 (Health, Education & Social Impact), with Track 2 as a secondary fit.*
 - [ ] Tech defaults above. *Default: accepted.*
+
+### Phase 0 findings (29 Nov 2026)
+- **Tariff source:** the residential rates come from the official NEPRA/Power Division notification, S.R.O. 279(I)/2026, Annex-A-1. They are the same for every XWDISCO, LESCO included.
+- **Fixed charges matter:** since Feb 2026, residential bills include a **fixed charge per kW of sanctioned load** (Rs. 200–675/kW/month depending on the slab). So the engine needs the **sanctioned load** from the bill, and the extraction step must read it.
+- **The slab cliff is real and large:**
+  - *Protected* consumers pay Rs. 10.54 (1–100 units) and Rs. 13.01 (101–200), and get the "one previous slab" benefit.
+  - *Unprotected* consumers pay **all** units at their slab's rate (Rs. 22.44 → 47.20) with no slab benefit.
+  - So 201 units can cost far more than 200. This is the demo's headline.
+- **Still unverified:**
+  - The 6-month protected-status rule. It comes only from secondary sources and must be confirmed from an official source or a real bill.
+  - Three rates with blurry digits in the scan (marked `uncertain` in the JSON).
+  - Real bills will settle both.
+- **Not recomputed, only checked:** FC surcharge, FCA, QTA, electricity duty, GST, income tax and arrears. These change monthly or depend on the consumer, so the engine reads them from the bill and checks they're plausible.
 
 **Phase 0 is done when** every box above is ticked and `aws sts get-caller-identity`, a Bedrock test call and a
 Textract test call all succeed.

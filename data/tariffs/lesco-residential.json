@@ -1,0 +1,82 @@
+{
+  "$comment": "LESCO residential (A-1) consumer-end tariff. The values are the 'GoP applicable variable charges' column, which is what consumers are billed. Rates are uniform across all XWDISCOs, LESCO included.",
+  "source": {
+    "document": "S.R.O. 279(I)/2026, Ministry of Energy (Power Division), 12 Feb 2026, notifying the NEPRA decision of 11 Feb 2026 on rationalization of tariff of XWDISCOs and K-Electric",
+    "url": "https://nepra.org.pk/tariff/Tariff/Notifications/2026/02%20Feb/S.R.O.%20279(1)2026%20dated%2012-02-2026.pdf",
+    "page": "PDF page 15 (Annex-A-1, 'A-1 General Supply Tariff - Residential')",
+    "read_on": "2026-11-29",
+    "later_notifications_checked": [
+      "S.R.O. 2100(I)/2026 (12 Nov 2026): incremental consumption package for industrial/agricultural consumers only; does not change A-1 residential rates"
+    ]
+  },
+  "verification": {
+    "status": "needs-check-against-real-bills",
+    "note": "The PDF is a low-resolution scan. Values marked 'uncertain' have a blurry digit and must be confirmed against a real LESCO bill before the demo."
+  },
+  "currency": "PKR",
+  "sanctioned_load_below_5kw": {
+    "lifeline": {
+      "$comment": "No fixed charges. Lifeline consumers get NO slab benefit.",
+      "slabs": [
+        { "from": 1, "to": 50, "rate_per_kwh": 3.95, "fixed_per_kw_month": 0 },
+        { "from": 51, "to": 100, "rate_per_kwh": 7.74, "fixed_per_kw_month": 0 }
+      ]
+    },
+    "protected": {
+      "$comment": "Only protected consumers get the 'one previous slab' benefit: units up to the previous slab's limit are billed at the previous slab's rate.",
+      "one_previous_slab_benefit": true,
+      "slabs": [
+        { "from": 1, "to": 100, "rate_per_kwh": 10.54, "fixed_per_kw_month": 200 },
+        { "from": 101, "to": 200, "rate_per_kwh": 13.01, "fixed_per_kw_month": 300 }
+      ]
+    },
+    "unprotected": {
+      "$comment": "No slab benefit: ALL units are billed at the rate of the slab the total falls in.",
+      "one_previous_slab_benefit": false,
+      "slabs": [
+        { "from": 1, "to": 100, "rate_per_kwh": 22.44, "fixed_per_kw_month": 275 },
+        { "from": 101, "to": 200, "rate_per_kwh": 28.91, "fixed_per_kw_month": 300 },
+        { "from": 201, "to": 300, "rate_per_kwh": 33.10, "fixed_per_kw_month": 350 },
+        { "from": 301, "to": 400, "rate_per_kwh": 36.46, "fixed_per_kw_month": 400, "uncertain": "rate may be 36.48" },
+        { "from": 401, "to": 500, "rate_per_kwh": 38.95, "fixed_per_kw_month": 500 },
+        { "from": 501, "to": 600, "rate_per_kwh": 40.22, "fixed_per_kw_month": 675, "uncertain": "rate may be 40.32" },
+        { "from": 601, "to": 700, "rate_per_kwh": 41.62, "fixed_per_kw_month": 675, "uncertain": "rate may be 41.68" },
+        { "from": 701, "to": null, "rate_per_kwh": 47.20, "fixed_per_kw_month": 675 }
+      ]
+    }
+  },
+  "sanctioned_load_5kw_and_above_tou": {
+    "peak_per_kwh": 46.85,
+    "off_peak_per_kwh": 34.53,
+    "fixed_per_kw_month": 675,
+    "fixed_basis": "50% of sanctioned load or MDI, whichever is higher"
+  },
+  "prepaid": { "rate_per_kwh": 42.12, "fixed_per_kw_month": 675, "uncertain": "rate may be 42.13" },
+  "fixed_charges_basis": {
+    "non_tou": "sanctioned load (kW) x fixed_per_kw_month",
+    "tou": "50% of sanctioned load or MDI, whichever is higher"
+  },
+  "minimum_monthly_charge": {
+    "$comment": "Applies only where no fixed charges apply (e.g. lifeline), even if no energy is consumed.",
+    "single_phase": 75,
+    "three_phase": 150
+  },
+  "rules_not_in_this_document": {
+    "protected_status": {
+      "rule": "Residential consumer whose consumption has stayed at or below 200 units in each of the previous 6 months; crossing 200 units loses protected status for the next 6 months",
+      "status": "UNVERIFIED: secondary sources only (calculator sites). Confirm against an official LESCO/NEPRA source or the 'protected/unprotected' marking on a real bill."
+    },
+    "pass_through_items": {
+      "$comment": "These change monthly or quarterly or depend on the consumer. The engine reads them from the bill and checks only that they are plausible; it does not recompute them.",
+      "items": [
+        "FC surcharge (per kWh)",
+        "Fuel charges adjustment (FCA/FPA, per kWh, set monthly by NEPRA; not for lifeline)",
+        "Quarterly tariff adjustment (QTA, per kWh)",
+        "Electricity duty (% of energy charges, provincial)",
+        "GST (% of the taxable amount)",
+        "Income tax (non-filers above a bill threshold)",
+        "Arrears and late payment surcharge"
+      ]
+    }
+  }
+}
