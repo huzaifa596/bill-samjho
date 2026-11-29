@@ -169,10 +169,10 @@ Textract test call all succeed.
 |---|---|---|---|
 | 1 ✅ | **Skeleton:** workspace layout, TypeScript config, lint, scripts | `npm run build` and `npm test` pass on an empty project | 30m |
 | 2 🟡 | **Tariff engine** in `packages/tariff` | Unit tests recompute every sample bill within ±Rs. 5 (or the gap is explained). *36 tests from the official rates pass; tests against real bills wait for `data/bills/`.* | 1h |
-| 3 | **Extraction:** presigned upload, Textract, Bedrock JSON normalizer with strict schema | All sample bills extract into valid JSON; mistakes are listed | 1–1.5h |
-| 4 | **Pipeline:** CDK stack with S3, Step Functions, DynamoDB, API; deployed | Upload → extracted JSON appears in DynamoDB on the real AWS stack | 1h |
-| 5 | **Frontend core:** upload, confirm/edit screen, result card, flags, Urdu/English toggle | Full flow works on desktop and phone sizes against the deployed API | 1.5h |
-| 6 | **Explain + voice + letter:** Bedrock explanation, what-if, protected-slab warning, Polly or browser voice, complaint letter | Each sample bill gets a correct explanation; numbers in the text match the engine | 1h |
+| 3 ✅ | **Extraction:** presigned upload, Textract, Bedrock JSON normalizer with strict schema | All sample bills extract into valid JSON; mistakes are listed | 1–1.5h |
+| 4 ✅ | **Pipeline:** CDK stack with S3, Step Functions, DynamoDB, API; deployed | Upload → extracted JSON appears in DynamoDB on the real AWS stack | 1h |
+| 5 ✅ | **Frontend core:** upload, confirm/edit screen, result card, flags, Urdu/English toggle | Full flow works on desktop and phone sizes against the deployed API | 1.5h |
+| 6 🟡 | **Explain + voice + letter:** Bedrock explanation, what-if, protected-slab warning, Polly or browser voice, complaint letter | Each sample bill gets a correct explanation; numbers in the text match the engine | 1h |
 | 7 | **Slab Guard:** readings (photo or manual), forecast, EventBridge schedule, SNS alert | A test reading near 200 units sends a real alert email | 2h |
 | 8 | **Login (optional):** Cognito, guest mode kept | Sign-up/in works; guest mode still works | 45m |
 | 9 | **Deploy:** Amplify live link, CloudWatch dashboard, smoke test | A judge can open the link on a phone and finish the flow | 45m |
@@ -185,6 +185,23 @@ Textract test call all succeed.
   - `auditBill`: checks the meter readings, the category against 6 months of history, energy and fixed charges (±Rs. 5), whether the lines add up, the payable amount, usage spikes and arrears.
   - `slabSaving` and `protectedCliffCost`: the what-if numbers for the demo.
   - All money is calculated in integer paisa.
+
+- **Phase 3 (done):** Bedrock reads the photo through a forced tool call (strict JSON).
+  - Changed from the plan: the model now copies every charge line *exactly as printed*, and plain code (`mapChargeLines`) maps labels to fields. An earlier version let the model fill fixed fields, and Nova shifted GST, duty and QTA by one row on the sample bill.
+  - `normalizeExtraction` treats the model's output as untrusted.
+  - Personal details are never extracted, and the photo is deleted right after it is read.
+- **Model:** Amazon Nova Pro (`apac.` profile), because Claude needs the one-time Anthropic use-case form (Bedrock console → Model catalog → any Anthropic model). Once the form is submitted, `npx cdk deploy -c model=claude` switches to Claude Haiku 4.5.
+- **Phase 4 (done):** stack `BillSamjho` in ap-southeast-2:
+  - S3 (EventBridge notifications, 1-day expiry) → EventBridge rule → Step Functions (extract → **wait for the user with a task token** → audit → explain)
+  - DynamoDB (7-day TTL)
+  - HTTP API (throttled at 10 req/s)
+  - 6 Lambdas (Node 22, ARM)
+  - Run `node backend/scripts/e2e.mjs` for the end-to-end check, or `npx tsx backend/scripts/try-extract.ts <image>` to test extraction locally.
+- **Phase 5 (done; the full flow was checked in the browser at 1440×900 and 390×844, English and Urdu, against the live API):** React + Vite app: home, progress, confirm (hard-to-read fields highlighted), result (verdict, bill vs tariff, flags, cliff and slab-saving cards, a live what-if slider running the same engine in the browser, read-aloud). English/Urdu with RTL Nastaliq. Run it with `npm run dev -w frontend` (needs `frontend/.env.local` with `VITE_API_URL`).
+
+- **Phase 6 (partly done):**
+  - Done: the Bedrock explanation (English + Urdu, numbers only from the engine, overcharge wording rules), the what-if and protected-cliff cards, and browser read-aloud.
+  - Still to do: the complaint letter, and Urdu text for the audit flags (they are English only for now).
 
 ### Timeline
 - **Sun 29 Nov:** Phase 0, then Phases 1–5.

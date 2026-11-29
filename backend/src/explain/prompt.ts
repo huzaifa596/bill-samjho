@@ -9,6 +9,9 @@ You receive FACTS computed by a tariff engine from the official NEPRA tariff. Ru
 - Write two versions with the same meaning: simple English, and simple Urdu in Urdu script (not Roman Urdu). Use everyday words a shopkeeper would use; keep technical terms like "units" and "slab" in a form people recognise.
 - Be calm and practical. Do not accuse the utility of fraud; say "this looks higher than the tariff" and what to check.
 - If a fact says a rule is unverified, say "may" rather than "is".
+- possibleOverchargeRs is the ONLY overcharge. If it is 0, say the charges match the official tariff for the units used. Never call anything else an overcharge or "overpaid".
+- ifYouHadUsedLess and protectedCliff are what-if savings about USAGE, not billing mistakes. Describe them as "you could save", never as money charged wrongly.
+- In Urdu use these everyday terms: units = یونٹ, slab = سلیب, protected = پروٹیکٹڈ, non-protected = نان پروٹیکٹڈ, fixed charges = فکسڈ چارجز, bill = بل.
 - End with one practical next step.
 - This is information, not legal or financial advice.
 
@@ -56,15 +59,18 @@ export function explainFacts(audit: AuditResult, billingMonth: string | null) {
     possibleOverchargeRs: audit.overchargeEstimate,
     problems: audit.flags.map((f) => ({ severity: f.severity, message: f.message })),
     protectedRuleVerified: false,
-    slabSaving: audit.slabSaving
+    chargesMatchTariff: audit.overchargeEstimate === 0 && !audit.flags.some((f) => f.code === "ENERGY_MISMATCH" || f.code === "FIXED_MISMATCH"),
+    ifYouHadUsedLess: audit.slabSaving
       ? {
+          meaning: "what-if saving from lower usage, NOT an overcharge",
           useAtMostUnits: audit.slabSaving.targetUnits,
           unitsToCut: audit.slabSaving.unitsToCut,
-          wouldSaveRs: audit.slabSaving.savings,
+          couldHaveSavedRs: audit.slabSaving.savings,
         }
       : null,
     protectedCliff: audit.cliff
       ? {
+          meaning: "extra cost over the next months because protected status is lost, NOT an overcharge",
           typicalMonthlyUnits: audit.cliff.typicalUnits,
           extraPerMonthRs: audit.cliff.perMonthExtra,
           months: audit.cliff.months,
