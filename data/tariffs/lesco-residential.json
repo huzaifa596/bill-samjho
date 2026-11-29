@@ -27,7 +27,7 @@
       "one_previous_slab_benefit": true,
       "slabs": [
         { "from": 1, "to": 100, "rate_per_kwh": 10.54, "fixed_per_kw_month": 200 },
-        { "from": 101, "to": 200, "rate_per_kwh": 13.01, "fixed_per_kw_month": 300 }
+        { "from": 101, "to": 200, "rate_per_kwh": 13.01, "fixed_per_kw_month": 300, "uncertain": "fixed charge may be 200; a second (model) reading of the scan saw 200" }
       ]
     },
     "unprotected": {

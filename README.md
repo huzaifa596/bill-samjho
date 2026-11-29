@@ -69,9 +69,9 @@ Gas and water bills, multiple DISCOs, commercial tariffs, WhatsApp bot, native m
  Browser (React on Amplify)
    │  1. get presigned URL            ┌──────────────────────────── Step Functions ─────────────────────────────┐
    ├──► API Gateway ─► Lambda         │                                                                           │
-   │  2. PUT photo ─► S3 ──event──►   │  Extract (Textract) ─► Normalize (Bedrock → JSON) ─► save as "needs      │
+   │  2. PUT photo ─► S3 ──event──►   │  Extract (Bedrock vision: photo → strict JSON) ─► save as "needs         │
    │                                  │  confirmation"                                                            │
-   │  3. user confirms numbers ──►    │  Audit (Lambda: tariff engine) ─► Explain (Bedrock) ─► Voice (Polly)     │
+   │  3. user confirms numbers ──►    │  Audit (Lambda: tariff engine) ─► Explain (Bedrock, Urdu + English)      │
    │                                  │  ─► save result                                                           │
    │  4. poll result ◄── DynamoDB ◄───┘                                                                           │
    │
@@ -83,10 +83,9 @@ Gas and water bills, multiple DISCOs, commercial tariffs, WhatsApp bot, native m
 | S3 | Bill and meter photos (presigned upload, auto-delete after 7 days) | Free at demo scale |
 | API Gateway + Lambda | API and all glue logic | Free at demo scale |
 | Step Functions | Extract → confirm → audit → explain pipeline | Free at demo scale |
-| Textract | OCR of the printed bill (English-printed fields) | Limited free usage, fine for a demo |
-| Bedrock | Normalizes OCR to strict JSON, writes the Urdu/English explanation and complaint letter | **Uses credits.** Cheapest model that works. |
-| Polly | Voice playback | Check whether Urdu is supported; fallback is the browser's speech API |
-| Translate | Backup Urdu translation if needed | Limited free usage |
+| Bedrock (Claude Haiku 4.5, `au.` profile) | Reads the bill photo straight into strict JSON (vision), writes the Urdu/English explanation and complaint letter | **Uses credits** ($100 Free-plan credits). Haiku first; Sonnet only if Haiku misreads. |
+| ~~Textract, Translate~~ | Blocked on the Free plan (SCP explicit deny), so Bedrock does both jobs | n/a |
+| Voice | Browser speech API (Polly has no Urdu voice in Sydney) | Free |
 | DynamoDB | Bills, audit results, meter readings | Free at demo scale |
 | EventBridge Scheduler + SNS | Slab Guard reminders and alerts (email, not SMS) | Free at demo scale |
 | Cognito | Optional login | Free at demo scale |
@@ -120,13 +119,17 @@ and every number can be traced to the tariff source in `data/tariffs/`.
 - [x] **CLAUDE:** create the local repo at `C:\Users\huzai\bill-samjho`, with commits authored by the owner's git identity.
 - [x] **YOU:** connect GitHub: the repo is at https://github.com/huzaifa596/bill-samjho and was first pushed on 29 Nov 2026. The repo stays **private** until submission, then gets made **public** (Devpost judges need to see it).
 - [ ] **YOU:** confirm the email in your git config is one of the emails on your GitHub account (Settings → Emails), so GitHub shows the commits as yours.
-- [ ] **YOU:** have an AWS account ready, and tell Claude whether it's on the new free plan (credits) or the older free tier.
+- [x] **YOU:** have an AWS account ready. Account `000829429754`, new AWS experience, **Free plan, $100 credits**, expires 29 May 2027, Region ap-southeast-2.
 - [ ] **YOU:** create a **budget alert** (for example $5) in AWS Billing → Budgets. Do this before anything is deployed.
 - [x] **CLAUDE:** install the AWS CLI (aws-cli 2.42.5 installed) and check that the AWS CDK runs (CDK 2.1149.0 via `npx aws-cdk`).
-- [ ] **YOU:** sign the CLI in yourself. The easiest way is `aws login`, which opens the browser and uses your console sign-in. The alternatives are `aws configure sso`, or `aws configure` with an IAM user's keys. **Never paste keys into chat.**
-- [ ] **CLAUDE:** check the sign-in with `aws sts get-caller-identity`, then run `cdk bootstrap` in ap-southeast-2.
-- [ ] **YOU:** open Bedrock in the console (ap-southeast-2) and confirm you can run **Claude Haiku** (or **Amazon Nova Lite** as the fallback) in the playground. Anthropic models may ask for a one-time use-case form, so fill it in **now**, because approval can take time.
-- [ ] **CLAUDE:** check Textract, Polly (is Urdu supported?) and Translate from the CLI and record the results here.
+- [x] **YOU:** sign the CLI in yourself (done with `aws login`, default profile). The easiest way is `aws login`, which opens the browser and uses your console sign-in. The alternatives are `aws configure sso`, or `aws configure` with an IAM user's keys. **Never paste keys into chat.**
+- [x] **CLAUDE:** check the sign-in with `aws sts get-caller-identity`, then run `cdk bootstrap` in ap-southeast-2 (both done).
+- [x] **CLAUDE:** Bedrock works from the CLI. `au.anthropic.claude-haiku-4-5-20251001-v1:0`, `au.anthropic.claude-sonnet-4-6` (including image input) and `apac.amazon.nova-lite-v1:0` all answered. No use-case form was needed.
+- [x] **CLAUDE:** check Textract, Polly and Translate.
+  - Textract and Translate are **blocked on the Free plan** (SCP explicit deny), so extraction uses Bedrock vision.
+  - Polly works but has **no Urdu voice**, so voice uses the browser's speech API.
+  - Step Functions, DynamoDB, EventBridge Scheduler, SNS, Cognito and Amplify all respond.
+- [x] **CLAUDE:** set up the AWS Agent Toolkit: AWS skills plus the AWS MCP server for Claude Code. Its rules are in `CLAUDE.md`.
 - [ ] **YOU (later, Phase 7):** click the SNS "confirm subscription" email for Slab Guard alerts.
 
 ### B. Data
