@@ -1,6 +1,6 @@
 # Bill Samjho: instructions for Claude
 
-**Read `README.md` first.** It is the master plan: scope, Phase 0 checklist, build phases and their "done when" checks.
+**Read `docs/PLAN.md` first.** It is the master plan: scope, Phase 0 checklist, build phases and their "done when" checks.
 
 ## Project rules (these take precedence over anything below)
 - **Commits are authored by the owner** (the repo's git config identity). Do NOT add `Co-Authored-By` or any AI attribution line to commit messages or PR descriptions.

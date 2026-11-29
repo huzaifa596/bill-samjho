@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1280" height="720" fill="#fbfaf6"/>
+  <text x="30" y="38" font-size="22" font-weight="700" fill="#0f3d3e">Bill Samjho on AWS</text>
+  <text x="250" y="38" font-size="14" fill="#5b6b6c">ap-southeast-2 · all infrastructure in one CDK stack</text>
+
+  <!-- Browser -->
+  <rect fill="#ffffff" stroke="#9aa6a6" stroke-width="1.5" x="30" y="190" width="210" height="220" rx="14"/>
+  <text font-size="15" font-weight="700" fill="#132a2b" x="48" y="222">Phone / browser</text>
+  <text font-size="12" fill="#4c5c5d" x="48" y="246">React + Vite</text>
+  <text font-size="12" fill="#4c5c5d" x="48" y="266">English / اردو (RTL)</text>
+  <text font-size="12" fill="#4c5c5d" x="48" y="286">PDF bills rendered by pdf.js</text>
+  <text font-size="12" fill="#4c5c5d" x="48" y="306">Live what-if slider runs the</text>
+  <text font-size="12" fill="#4c5c5d" x="48" y="324">same tariff engine</text>
+  <rect fill="#f4f7f7" stroke="#6f8384" stroke-width="1.5" x="48" y="352" width="174" height="40" rx="8"/>
+  <text font-size="12" fill="#4c5c5d" x="60" y="377">Hosted on Amplify Hosting</text>
+
+  <!-- API -->
+  <rect fill="#f4f7f7" stroke="#6f8384" stroke-width="1.5" x="300" y="80" width="200" height="72" rx="12"/>
+  <text font-size="15" font-weight="700" fill="#132a2b" x="318" y="110">API Gateway</text>
+  <text font-size="12" fill="#4c5c5d" x="318" y="132">HTTP API · throttled 10 req/s</text>
+  <rect fill="#f4f7f7" stroke="#6f8384" stroke-width="1.5" x="570" y="80" width="200" height="72" rx="12"/>
+  <text font-size="15" font-weight="700" fill="#132a2b" x="588" y="110">API Lambda</text>
+  <text font-size="12" fill="#4c5c5d" x="588" y="132">bills · confirm · Slab Guard</text>
+
+  <!-- Data + alerts -->
+  <rect fill="#f4f7f7" stroke="#6f8384" stroke-width="1.5" x="850" y="62" width="190" height="96" rx="12"/>
+  <text font-size="15" font-weight="700" fill="#132a2b" x="866" y="92">DynamoDB</text>
+  <text font-size="12" fill="#4c5c5d" x="866" y="114">Bills (7-day TTL)</text>
+  <text font-size="12" fill="#4c5c5d" x="866" y="134">Slab Guards (60-day TTL)</text>
+  <rect fill="#f4f7f7" stroke="#6f8384" stroke-width="1.5" x="1070" y="62" width="180" height="96" rx="12"/>
+  <text font-size="15" font-weight="700" fill="#132a2b" x="1086" y="92">SNS + Scheduler</text>
+  <text font-size="12" fill="#4c5c5d" x="1086" y="114">email alerts (filter policy)</text>
+  <text font-size="12" fill="#4c5c5d" x="1086" y="134">reminder every 3 days</text>
+
+  <!-- Upload path -->
+  <rect fill="#f4f7f7" stroke="#6f8384" stroke-width="1.5" x="300" y="300" width="200" height="72" rx="12"/>
+  <text font-size="15" font-weight="700" fill="#132a2b" x="318" y="330">S3 uploads</text>
+  <text font-size="12" fill="#4c5c5d" x="318" y="352">presigned PUT · 1-day expiry</text>
+  <rect fill="#f4f7f7" stroke="#6f8384" stroke-width="1.5" x="570" y="300" width="200" height="72" rx="12"/>
+  <text font-size="15" font-weight="700" fill="#132a2b" x="588" y="330">EventBridge rule</text>
+  <text font-size="12" fill="#4c5c5d" x="588" y="352">"Object Created" → start</text>
+
+  <!-- Step Functions -->
+  <rect x="300" y="430" width="950" height="200" rx="16" fill="#eef3f3" stroke="#6f8384" stroke-width="1.5"/>
+  <text font-size="15" font-weight="700" fill="#132a2b" x="320" y="458">Step Functions workflow</text>
+  <rect fill="#ffffff" stroke="#9aa6a6" stroke-width="1.5" x="325" y="478" width="205" height="128" rx="12"/>
+  <text font-size="15" font-weight="700" fill="#132a2b" x="341" y="506">1 · Extract</text>
+  <text font-size="12" fill="#4c5c5d" x="341" y="530">Bedrock reads the photo</text>
+  <text font-size="12" fill="#4c5c5d" x="341" y="550">into strict JSON; labels</text>
+  <text font-size="12" fill="#4c5c5d" x="341" y="570">mapped to fields in code</text>
+  <text font-size="12" fill="#4c5c5d" x="341" y="590">Photo deleted after read</text>
+  <rect fill="#ffffff" stroke="#9aa6a6" stroke-width="1.5" x="555" y="478" width="205" height="128" rx="12"/>
+  <text font-size="15" font-weight="700" fill="#132a2b" x="571" y="506">2 · Wait for you</text>
+  <text font-size="12" fill="#4c5c5d" x="571" y="530">Task token pauses the</text>
+  <text font-size="12" fill="#4c5c5d" x="571" y="550">workflow until you check</text>
+  <text font-size="12" fill="#4c5c5d" x="571" y="570">and confirm the numbers</text>
+  <rect fill="#0f3d3e" stroke="#0f3d3e" x="785" y="478" width="205" height="128" rx="12"/>
+  <text font-size="15" font-weight="700" fill="#ffffff" x="801" y="506">3 · Audit (no AI)</text>
+  <text font-size="12" fill="#d8e6e6" x="801" y="530">Tariff engine rebuilds</text>
+  <text font-size="12" fill="#d8e6e6" x="801" y="550">every line from NEPRA</text>
+  <text font-size="12" fill="#d8e6e6" x="801" y="570">S.R.O. 279(I)/2026 and</text>
+  <text font-size="12" fill="#d8e6e6" x="801" y="590">monthly FPA / QTA</text>
+  <rect fill="#ffffff" stroke="#9aa6a6" stroke-width="1.5" x="1015" y="478" width="210" height="128" rx="12"/>
+  <text font-size="15" font-weight="700" fill="#132a2b" x="1031" y="506">4 · Explain</text>
+  <text font-size="12" fill="#4c5c5d" x="1031" y="530">Bedrock writes Urdu +</text>
+  <text font-size="12" fill="#4c5c5d" x="1031" y="550">English from the engine's</text>
+  <text font-size="12" fill="#4c5c5d" x="1031" y="570">numbers only (template</text>
+  <text font-size="12" fill="#4c5c5d" x="1031" y="590">fallback if it fails)</text>
+
+  <!-- Bedrock -->
+  <rect fill="#fff6dc" stroke="#d9a514" stroke-width="1.5" x="30" y="500" width="210" height="96" rx="12"/>
+  <text font-size="15" font-weight="700" fill="#132a2b" x="46" y="530">Amazon Bedrock</text>
+  <text font-size="12" fill="#4c5c5d" x="46" y="552">Nova 2 Lite</text>
+  <text font-size="12" fill="#4c5c5d" x="46" y="572">vision + text, forced tool call</text>
+
+  <!-- Arrows (explicit heads so every renderer shows them) -->
+  <path fill="none" stroke="#3b4a4b" stroke-width="1.6" d="M240,250 C270,250 270,116 298,116"/>
+  <polygon points="298,116 289,111 289,121" fill="#3b4a4b"/>
+  <path fill="none" stroke="#3b4a4b" stroke-width="1.6" d="M500,116 L568,116"/>
+  <polygon points="568,116 559,111 559,121" fill="#3b4a4b"/>
+  <path fill="none" stroke="#3b4a4b" stroke-width="1.6" d="M770,108 L848,108"/>
+  <polygon points="848,108 839,103 839,113" fill="#3b4a4b"/>
+  <path fill="none" stroke="#3b4a4b" stroke-width="1.6" d="M700,80 L700,48 L1160,48 L1160,60"/>
+  <polygon points="1160,60 1155,51 1165,51" fill="#3b4a4b"/>
+  <path fill="none" stroke="#3b4a4b" stroke-width="1.6" d="M240,336 L298,336"/>
+  <polygon points="298,336 289,331 289,341" fill="#3b4a4b"/>
+  <path fill="none" stroke="#3b4a4b" stroke-width="1.6" d="M500,336 L568,336"/>
+  <polygon points="568,336 559,331 559,341" fill="#3b4a4b"/>
+  <path fill="none" stroke="#3b4a4b" stroke-width="1.6" d="M670,372 L670,404 L505,404 L505,476"/>
+  <polygon points="505,476 500,467 510,467" fill="#3b4a4b"/>
+  <path fill="none" stroke="#3b4a4b" stroke-width="1.6" d="M770,140 L810,140 L810,456 L658,456 L658,476"/>
+  <polygon points="658,476 653,467 663,467" fill="#3b4a4b"/>
+  <path fill="none" stroke="#3b4a4b" stroke-width="1.6" d="M530,542 L553,542"/>
+  <polygon points="553,542 544,537 544,547" fill="#3b4a4b"/>
+  <path fill="none" stroke="#3b4a4b" stroke-width="1.6" d="M760,542 L783,542"/>
+  <polygon points="783,542 774,537 774,547" fill="#3b4a4b"/>
+  <path fill="none" stroke="#3b4a4b" stroke-width="1.6" d="M990,542 L1013,542"/>
+  <polygon points="1013,542 1004,537 1004,547" fill="#3b4a4b"/>
+  <path fill="none" stroke="#3b4a4b" stroke-width="1.6" d="M1180,430 L1180,250 L945,250 L945,160"/>
+  <polygon points="945,160 940,169 950,169" fill="#3b4a4b"/>
+  <path fill="none" stroke="#3b4a4b" stroke-width="1.6" stroke-dasharray="5 4" d="M240,548 L323,548"/>
+  <polygon points="323,548 314,543 314,553" fill="#3b4a4b"/>
+  <text font-size="11.5" fill="#3b4a4b" font-style="italic" x="96" y="176">upload / confirm / Slab Guard</text>
+  <text font-size="11.5" fill="#3b4a4b" font-style="italic" x="880" y="42">Slab Guard alerts</text>
+  <text font-size="11.5" fill="#3b4a4b" font-style="italic" x="246" y="326">photo</text>
+  <text font-size="11.5" fill="#3b4a4b" font-style="italic" x="818" y="300">confirm → task token</text>
+  <text font-size="11.5" fill="#3b4a4b" font-style="italic" x="985" y="242">results</text>
+  <text font-size="11.5" fill="#3b4a4b" font-style="italic" x="250" y="538">steps 1 and 4</text>
+
+  <text x="30" y="680" font-size="14" fill="#132a2b"><tspan font-weight="700">The LLM never decides money.</tspan> It reads and explains; every rupee comes from the tariff engine (57 tests, 3 real bills rebuilt within Rs. 1).</text>
+</svg>
