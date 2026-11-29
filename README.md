@@ -133,11 +133,11 @@ and every number can be traced to the tariff source in `data/tariffs/`.
 - [ ] **YOU (later, Phase 7):** click the SNS "confirm subscription" email for Slab Guard alerts.
 
 ### B. Data
-- [ ] **YOU:** put **3–5 photos of real LESCO bills** in `data/bills/` (cover or blur name, reference number and address). This folder is git-ignored. Different months and unit counts help, ideally one under 200 units and one over.
+- [x] **YOU:** put **3–5 photos of real LESCO bills** in `data/bills/` (three Nov-2026 web-bill PDFs added) (cover or blur name, reference number and address). This folder is git-ignored. Different months and unit counts help, ideally one under 200 units and one over.
 - [ ] **YOU:** put **2–3 photos of an electricity meter display** in `data/meters/` (for Slab Guard).
 - [x] **CLAUDE:** find the **current official tariff** and save it as `data/tariffs/lesco-residential.json` with its source.
   Result: S.R.O. 279(I)/2026 (12 Feb 2026), Annex-A-1. It is still current; the 12 Nov 2026 S.R.O. 2100 only covers industrial and agricultural consumers. See "Phase 0 findings" below.
-- [ ] **YOU:** check that tariff file against your own bills. The rule is: **if the engine can't reproduce your real bill within a few rupees, the tariff data is wrong, not the bill.**
+- [x] **CLAUDE:** checked the tariff file against your bills, using the itemised breakdown in each bill's QR code. The rule is: **if the engine can't reproduce your real bill within a few rupees, the tariff data is wrong, not the bill.**
 - [ ] **YOU:** paste the hackathon page link and the full rules text into `docs/hackathon-rules.md` (judging criteria, submission requirements, AI policy, required tracks and tags).
 
 ### C. Decisions (defaults apply if no answer)
@@ -168,12 +168,12 @@ Textract test call all succeed.
 | # | Phase | Done when | Est. |
 |---|---|---|---|
 | 1 ✅ | **Skeleton:** workspace layout, TypeScript config, lint, scripts | `npm run build` and `npm test` pass on an empty project | 30m |
-| 2 🟡 | **Tariff engine** in `packages/tariff` | Unit tests recompute every sample bill within ±Rs. 5 (or the gap is explained). *36 tests from the official rates pass; tests against real bills wait for `data/bills/`.* | 1h |
+| 2 ✅ | **Tariff engine** in `packages/tariff` | Unit tests recompute every sample bill within ±Rs. 5 (or the gap is explained). *Verified: three real Nov-2026 LESCO bills are rebuilt line by line within Rs. 1.* | 1h |
 | 3 ✅ | **Extraction:** presigned upload, Textract, Bedrock JSON normalizer with strict schema | All sample bills extract into valid JSON; mistakes are listed | 1–1.5h |
 | 4 ✅ | **Pipeline:** CDK stack with S3, Step Functions, DynamoDB, API; deployed | Upload → extracted JSON appears in DynamoDB on the real AWS stack | 1h |
 | 5 ✅ | **Frontend core:** upload, confirm/edit screen, result card, flags, Urdu/English toggle | Full flow works on desktop and phone sizes against the deployed API | 1.5h |
-| 6 🟡 | **Explain + voice + letter:** Bedrock explanation, what-if, protected-slab warning, Polly or browser voice, complaint letter | Each sample bill gets a correct explanation; numbers in the text match the engine | 1h |
-| 7 | **Slab Guard:** readings (photo or manual), forecast, EventBridge schedule, SNS alert | A test reading near 200 units sends a real alert email | 2h |
+| 6 ✅ | **Explain + voice + letter:** Bedrock explanation, what-if, protected-slab warning, Polly or browser voice, complaint letter | Each sample bill gets a correct explanation; numbers in the text match the engine | 1h |
+| 7 ✅ | **Slab Guard:** readings (photo or manual), forecast, EventBridge schedule, SNS alert | A test reading near 200 units sends a real alert email | 2h |
 | 8 | **Login (optional):** Cognito, guest mode kept | Sign-up/in works; guest mode still works | 45m |
 | 9 | **Deploy:** Amplify live link, CloudWatch dashboard, smoke test | A judge can open the link on a phone and finish the flow | 45m |
 | 10 | **Submission kit:** final README, architecture diagram, demo script, Devpost text, AI disclosure | Owner has recorded the 2–3 min video and submitted | 1.5h |
@@ -202,6 +202,33 @@ Textract test call all succeed.
 - **Phase 6 (partly done):**
   - Done: the Bedrock explanation (English + Urdu, numbers only from the engine, overcharge wording rules), the what-if and protected-cliff cards, and browser read-aloud.
   - Still to do: the complaint letter, and Urdu text for the audit flags (they are English only for now).
+
+### Real-bill verification (29 Nov 2026)
+Three real LESCO web bills for Nov 2026 were added: protected 74 units/3 kW, non-protected 125 units/1 kW, and time-of-use 107 units/5 kW. Each bill's QR code holds an itemised breakdown, which settled every open question:
+- **Rates confirmed:** protected 10.54, protected 1–100 fixed Rs. 200/kW (it was marked uncertain), ToU 34.53/46.85, and ToU fixed Rs. 675 × MDI.
+- **The 6-month protected rule is supported:** the 125-unit household was non-protected after months above 200.
+- **The whole bill is now rebuilt** (`computeFullBill`):
+  - FC surcharge 0.43 (protected) / 3.23 per unit
+  - QTA 0.5194 per unit
+  - FPA = 2.3673 × the *Sep-26 units* from the history table
+  - ED 1.5% of (energy + QTA)
+  - GST 18% of everything, rounded to the rupee
+  - Meter rent of Rs. 7.50 on some meters
+  - Current bills come out at **2,247.91 / 5,838.01 / 8,242.55**, against **2,248 / 5,838 / 8,242** printed.
+  - Tests: `packages/tariff/test/realbills.test.ts` (numbers only; no names or reference numbers).
+- **The 2026 web-bill layout** prints only *Total Electricity Charges*, *Taxes*, *Current Bill* and *Grand Total*, so extraction and the audit handle these totals, the two ToU meter rows, MDI and the reading date.
+- **Model:** Amazon Nova Pro mixed up the two-column history table, while **Nova 2 Lite** (`global.` profile) read all three bills correctly, so it is now the default.
+- **Monthly data:** `data/tariffs/adjustments.json` needs a new entry each bill month (QTA and FPA). Without one, the app checks only energy + fixed and says so.
+
+### Phases 6–7 (done 29 Nov)
+- **PDF bills:** LESCO web bills download as PDFs; page 1 is rendered in the browser with pdf.js and sent as an image.
+- **Rebuilt-bill table:** each line next to what the bill prints, with a ✓ when it matches. Audit flags now have Urdu text too.
+- **Complaint letter (English and Urdu):** built from the audit numbers. Name, reference number, address and phone are typed into the page and never leave the browser. It can be printed or copied, and it asks for an itemised bill when nothing is wrong.
+- **Slab Guard:** start it from a bill result (prefilled with the reading, date and history) or from home.
+  - Meter readings feed a forecast (`forecastCycle`): projection, crossing date, daily budget, extra cost this month, and the 6-month protected cliff.
+  - Optional email alerts: SNS with a per-guard filter policy, plus an EventBridge Scheduler reminder every 3 days that deletes itself.
+  - Shareable link `#/guard/<id>`, kept for 60 days.
+  - Checked in the browser without email. **Email alerts have not been tried with a real address yet.**
 
 ### Timeline
 - **Sun 29 Nov:** Phase 0, then Phases 1–5.

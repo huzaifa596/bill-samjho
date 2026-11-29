@@ -1,4 +1,4 @@
-import type { AuditResult } from "@bill-samjho/tariff";
+import type { AuditResult, Category, CliffCost, Forecast } from "@bill-samjho/tariff";
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
 
@@ -10,6 +10,7 @@ export interface ExtractedBill {
   utility: string | null;
   billingMonth: string | null;
   dueDate: string | null;
+  readingDate: string | null;
   tariffCode: string | null;
   category: "protected" | "unprotected" | "lifeline" | null;
   sanctionedLoadKw: number | null;
@@ -17,7 +18,9 @@ export interface ExtractedBill {
   previousReading: number | null;
   currentReading: number | null;
   multiplier: number | null;
+  mdiKw: number | null;
   units: number | null;
+  tou: { offPeakUnits: number; peakUnits: number } | null;
   history: { month: string; units: number }[];
   charges: {
     energy: number | null;
@@ -29,11 +32,19 @@ export interface ExtractedBill {
     gst: number | null;
     incomeTax: number | null;
     tvFee: number | null;
+    meterRent: number | null;
+    totalElectricity: number | null;
+    subsidy: number | null;
+    netElectricity: number | null;
+    taxes: number | null;
+    installment: number | null;
+    billAdjustment: number | null;
     other: { label: string; amount: number }[];
   };
   currentBill: number | null;
   arrears: number | null;
   totalPayable: number | null;
+  govtNotice: { billWithoutSubsidy: number | null; subsidy: number | null } | null;
   uncertainFields: string[];
   notes: string | null;
 }
@@ -93,3 +104,44 @@ export async function waitForStatus(billId: string, statuses: BillStatus[], onTi
     await new Promise((r) => setTimeout(r, 1500));
   }
 }
+
+// ---------- Slab Guard ----------
+
+export interface Guard {
+  guardId: string;
+  start: { date: string; reading: number };
+  readings: { date: string; reading: number }[];
+  limit: number;
+  cycleDays: number;
+  category: Category;
+  sanctionedLoadKw: number | null;
+  history: number[];
+  lang: "en" | "ur";
+  alerts: boolean;
+}
+
+export interface GuardView {
+  guard: Guard;
+  forecast: Forecast;
+  costAtLimit: number;
+  costAtProjection: number;
+  extraIfProjectionHolds: number;
+  cliff: CliffCost | null;
+}
+
+export interface GuardSetup {
+  startDate: string;
+  startReading: number;
+  limit: number;
+  category: Category;
+  sanctionedLoadKw?: number | null;
+  history?: number[];
+  email?: string;
+  lang: "en" | "ur";
+}
+
+export const createGuard = (setup: GuardSetup) =>
+  call<{ guardId: string; alerts: boolean }>("/guards", { method: "POST", body: JSON.stringify(setup) });
+export const getGuard = (id: string) => call<GuardView>(`/guards/${id}`);
+export const addGuardReading = (id: string, date: string, reading: number) =>
+  call<GuardView>(`/guards/${id}/readings`, { method: "POST", body: JSON.stringify({ date, reading }) });

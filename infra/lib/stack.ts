@@ -4,7 +4,8 @@ import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations
 import { AttributeType, BillingMode, Table } from "aws-cdk-lib/aws-dynamodb";
 import { Rule } from "aws-cdk-lib/aws-events";
 import { SfnStateMachine } from "aws-cdk-lib/aws-events-targets";
-import { PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { PolicyStatement, Role, ServicePrincipal } from "aws-cdk-lib/aws-iam";
+import { Topic } from "aws-cdk-lib/aws-sns";
 import { Architecture, Runtime } from "aws-cdk-lib/aws-lambda";
 import { NodejsFunction, type NodejsFunctionProps } from "aws-cdk-lib/aws-lambda-nodejs";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
@@ -65,6 +66,16 @@ export class BillSamjhoStack extends Stack {
       removalPolicy: RemovalPolicy.DESTROY,
     });
 
+    // Slab Guard: meter readings per household cycle (60-day TTL). Alert emails go through one SNS topic,
+    // with a per-guard filter policy on each email subscription (the address itself is never stored by us).
+    const guards = new Table(this, "Guards", {
+      partitionKey: { name: "guardId", type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      timeToLiveAttribute: "ttl",
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
+    const guardTopic = new Topic(this, "GuardAlerts", { displayName: "Bill Samjho" });
+
     // ---------- functions ----------
     const fn = (name: string, file: string, handler: string, extra: Partial<NodejsFunctionProps> = {}) =>
       new NodejsFunction(this, name, {
@@ -93,6 +104,28 @@ export class BillSamjhoStack extends Stack {
     const explainFn = fn("ExplainFn", "steps.ts", "explain", { timeout: Duration.seconds(90) });
     const failFn = fn("FailFn", "steps.ts", "fail");
     const apiFn = fn("ApiFn", "api.ts", "handler", { timeout: Duration.seconds(10) });
+    const reminderFn = fn("GuardReminderFn", "reminder.ts", "handler");
+
+    // ---------- Slab Guard wiring ----------
+    const schedulerRole = new Role(this, "GuardSchedulerRole", { assumedBy: new ServicePrincipal("scheduler.amazonaws.com") });
+    reminderFn.grantInvoke(schedulerRole);
+    for (const f of [apiFn, reminderFn]) {
+      guards.grantReadWriteData(f);
+      guardTopic.grantPublish(f);
+      f.addEnvironment("GUARDS_TABLE", guards.tableName);
+      f.addEnvironment("GUARD_TOPIC_ARN", guardTopic.topicArn);
+      f.addEnvironment("APP_URL", (this.node.tryGetContext("appUrl") as string | undefined) ?? "");
+    }
+    apiFn.addEnvironment("REMINDER_FN_ARN", reminderFn.functionArn);
+    apiFn.addEnvironment("SCHEDULER_ROLE_ARN", schedulerRole.roleArn);
+    apiFn.addToRolePolicy(new PolicyStatement({ actions: ["sns:Subscribe"], resources: [guardTopic.topicArn] }));
+    apiFn.addToRolePolicy(
+      new PolicyStatement({
+        actions: ["scheduler:CreateSchedule"],
+        resources: [`arn:aws:scheduler:${this.region}:${this.account}:schedule/default/bs-guard-*`],
+      }),
+    );
+    schedulerRole.grantPassRole(apiFn.grantPrincipal);
 
     for (const f of [extractFn, waitFn, auditFn, explainFn, failFn, apiFn]) table.grantReadWriteData(f);
     bucket.grantRead(extractFn);
@@ -197,6 +230,9 @@ export class BillSamjhoStack extends Stack {
     api.addRoutes({ path: "/bills", methods: [HttpMethod.POST], integration });
     api.addRoutes({ path: "/bills/{id}", methods: [HttpMethod.GET], integration });
     api.addRoutes({ path: "/bills/{id}/confirm", methods: [HttpMethod.POST], integration });
+    api.addRoutes({ path: "/guards", methods: [HttpMethod.POST], integration });
+    api.addRoutes({ path: "/guards/{id}", methods: [HttpMethod.GET], integration });
+    api.addRoutes({ path: "/guards/{id}/readings", methods: [HttpMethod.POST], integration });
     // Hackathon guard rails: keep abuse (and Bedrock spend) bounded.
     const stage = api.defaultStage!.node.defaultChild as CfnStage;
     stage.defaultRouteSettings = { throttlingBurstLimit: 20, throttlingRateLimit: 10 };

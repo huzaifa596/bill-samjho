@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { confirmBill, startBill, waitForStatus, type BillRecord, type ExtractedBill } from "./api";
 import { Confirm } from "./components/Confirm";
+import { GuardDashboard, GuardSetupView } from "./components/Guard";
 import { Home } from "./components/Home";
 import { Progress, type Step } from "./components/Progress";
-import { Result } from "./components/Result";
+import { Result, type GuardPrefill } from "./components/Result";
 import { LangContext, useT, type Lang } from "./i18n";
 import { preparePhoto } from "./image";
 
@@ -12,11 +13,19 @@ type View =
   | { name: "working"; step: Step }
   | { name: "confirm"; bill: BillRecord }
   | { name: "result"; bill: BillRecord }
+  | { name: "guard-setup"; prefill: GuardPrefill | null }
+  | { name: "guard"; guardId: string }
   | { name: "error"; message: string };
+
+const GUARD_HASH = /^#\/guard\/([0-9a-f-]{36})$/;
+const initialView = (): View => {
+  const m = GUARD_HASH.exec(window.location.hash);
+  return m ? { name: "guard", guardId: m[1]! } : { name: "home" };
+};
 
 export function App() {
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("lang") === "ur" ? "ur" : "en"));
-  const [view, setView] = useState<View>({ name: "home" });
+  const [view, setView] = useState<View>(initialView);
 
   useEffect(() => {
     localStorage.setItem("lang", lang);
@@ -26,7 +35,16 @@ export function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [view.name]);
+    // Guards get a shareable/bookmarkable URL; everything else lives at the root.
+    const hash = view.name === "guard" ? `#/guard/${view.guardId}` : "";
+    if (window.location.hash !== hash) history.replaceState(null, "", hash || window.location.pathname);
+  }, [view]);
+
+  useEffect(() => {
+    const onHash = () => setView(initialView());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   async function handlePhoto(file: Blob) {
     try {
@@ -54,17 +72,22 @@ export function App() {
     }
   }
 
+  const home = () => setView({ name: "home" });
   return (
     <LangContext.Provider value={lang}>
-      <Header lang={lang} onLang={setLang} onHome={() => setView({ name: "home" })} />
+      <Header lang={lang} onLang={setLang} onHome={home} />
       <main className="page">
-        {view.name === "home" && <Home onPhoto={handlePhoto} />}
+        {view.name === "home" && <Home onPhoto={handlePhoto} onGuard={() => setView({ name: "guard-setup", prefill: null })} />}
         {view.name === "working" && <Progress step={view.step} />}
-        {view.name === "confirm" && (
-          <Confirm bill={view.bill} onConfirm={handleConfirm} onRetry={() => setView({ name: "home" })} />
+        {view.name === "confirm" && <Confirm bill={view.bill} onConfirm={handleConfirm} onRetry={home} />}
+        {view.name === "result" && (
+          <Result bill={view.bill} onAnother={home} onGuard={(prefill) => setView({ name: "guard-setup", prefill })} />
         )}
-        {view.name === "result" && <Result bill={view.bill} onAnother={() => setView({ name: "home" })} />}
-        {view.name === "error" && <ErrorView message={view.message} onRetry={() => setView({ name: "home" })} />}
+        {view.name === "guard-setup" && (
+          <GuardSetupView prefill={view.prefill} onCreated={(guardId) => setView({ name: "guard", guardId })} />
+        )}
+        {view.name === "guard" && <GuardDashboard guardId={view.guardId} />}
+        {view.name === "error" && <ErrorView message={view.message} onRetry={home} />}
       </main>
       <Footer />
     </LangContext.Provider>
@@ -74,7 +97,7 @@ export function App() {
 function Header({ lang, onLang, onHome }: { lang: Lang; onLang: (l: Lang) => void; onHome: () => void }) {
   const t = useT();
   return (
-    <header className="topbar">
+    <header className="topbar no-print">
       <button className="brand" onClick={onHome} aria-label={t("appName")}>
         <span className="brand-mark" aria-hidden>
           ⚡
@@ -108,7 +131,7 @@ function ErrorView({ message, onRetry }: { message: string; onRetry: () => void 
 function Footer() {
   const t = useT();
   return (
-    <footer className="footer">
+    <footer className="footer no-print">
       <p>{t("disclaimer")}</p>
     </footer>
   );

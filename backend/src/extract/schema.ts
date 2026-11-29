@@ -8,6 +8,8 @@ export interface ExtractedBill {
   billingMonth: string | null;
   /** YYYY-MM-DD */
   dueDate: string | null;
+  /** YYYY-MM-DD: when the meter was read for this bill (start of the next cycle, used by Slab Guard). */
+  readingDate: string | null;
   tariffCode: string | null;
   category: Category | null;
   sanctionedLoadKw: number | null;
@@ -70,6 +72,7 @@ export const extractionJsonSchema = {
     utility: { ...STR, description: "Distribution company, e.g. LESCO." },
     billingMonth: { ...STR, description: "Billing month as YYYY-MM." },
     dueDate: { ...STR, description: "Due date as YYYY-MM-DD." },
+    readingDate: { ...STR, description: "Meter reading date as YYYY-MM-DD." },
     tariffCode: { ...STR, description: "Tariff code exactly as printed, e.g. A-1a(01)." },
     category: {
       type: ["string", "null"],
@@ -128,7 +131,7 @@ export const extractionJsonSchema = {
     notes: { ...STR, description: "Short note on anything unusual (e.g. 'estimated reading', 'detection bill')." },
   },
   required: [
-    "isElectricityBill", "utility", "billingMonth", "dueDate", "tariffCode", "category", "sanctionedLoadKw", "phase",
+    "isElectricityBill", "utility", "billingMonth", "dueDate", "readingDate", "tariffCode", "category", "sanctionedLoadKw", "phase",
     "previousReading", "currentReading", "multiplier", "mdiKw", "units", "meterRows", "govtNotice", "history", "chargeLines",
     "uncertainFields", "notes",
   ],
@@ -272,6 +275,7 @@ export function normalizeExtraction(input: unknown): ExtractedBill {
     utility: toStr(r.utility, 40),
     billingMonth: toMonth(r.billingMonth),
     dueDate: toDate(r.dueDate),
+    readingDate: toDate(r.readingDate),
     tariffCode: toStr(r.tariffCode, 40),
     category: oneOf(r.category, ["protected", "unprotected", "lifeline"] as const),
     sanctionedLoadKw: positive(r.sanctionedLoadKw),

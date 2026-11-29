@@ -1,14 +1,21 @@
 import { useRef } from "react";
 import { useT } from "../i18n";
 
-export function Home({ onPhoto }: { onPhoto: (file: Blob) => void }) {
+export function Home({ onPhoto, onGuard }: { onPhoto: (file: Blob) => void; onGuard: () => void }) {
   const t = useT();
-  const input = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
+  const upload = useRef<HTMLInputElement>(null);
 
   async function useSample() {
     const res = await fetch("/sample-bill.png");
     onPhoto(await res.blob());
   }
+
+  const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) onPhoto(file);
+    e.target.value = "";
+  };
 
   return (
     <section className="home">
@@ -17,24 +24,17 @@ export function Home({ onPhoto }: { onPhoto: (file: Blob) => void }) {
         <h1>{t("heroTitle")}</h1>
         <p className="lead">{t("heroBody")}</p>
         <div className="actions">
-          <button className="btn primary big" onClick={() => input.current?.click()}>
+          <button className="btn primary big" onClick={() => camera.current?.click()}>
             📷 {t("takePhoto")}
           </button>
-          <button className="btn ghost" onClick={useSample}>
+          <button className="btn ghost" onClick={() => upload.current?.click()}>
+            📄 {t("uploadFile")}
+          </button>
+          <button className="btn link" onClick={useSample}>
             {t("trySample")}
           </button>
-          <input
-            ref={input}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) onPhoto(file);
-              e.target.value = "";
-            }}
-          />
+          <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={pick} />
+          <input ref={upload} type="file" accept="image/*,application/pdf" hidden onChange={pick} />
         </div>
         <p className="privacy">🔒 {t("privacy")}</p>
       </div>
@@ -52,6 +52,15 @@ export function Home({ onPhoto }: { onPhoto: (file: Blob) => void }) {
           {t("how3")}
         </li>
       </ol>
+      <button className="card guard-promo" onClick={onGuard}>
+        <span className="guard-icon" aria-hidden>
+          🛡️
+        </span>
+        <span>
+          <b>{t("guardTitle")}</b>
+          <span className="muted-line">{t("guardPromo")}</span>
+        </span>
+      </button>
     </section>
   );
 }

@@ -5,6 +5,7 @@ import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { normalizeExtraction, toBillInput, ValidationError } from "../extract/schema.js";
+import { addReading, createGuard, evaluate, getGuard, publicGuard } from "../guard/guards.js";
 import { doc, getBill, TABLE, ttlFromNow, updateBill } from "../lib/db.js";
 import { isBillId, UPLOAD_TYPES } from "../lib/ids.js";
 
@@ -85,6 +86,15 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     if (id !== undefined && !isBillId(id)) return json(400, { error: "Invalid bill id." });
     if (route === "GET /bills/{id}") return await readBill(id!);
     if (route === "POST /bills/{id}/confirm") return await confirmBill(id!, event);
+    if (route === "POST /guards") return json(201, await createGuard(parseBody(event)));
+    if (route === "GET /guards/{id}") {
+      const g = await getGuard(id!);
+      return g ? json(200, { guard: publicGuard(g), ...evaluate(g) }) : json(404, { error: "Slab Guard not found or expired." });
+    }
+    if (route === "POST /guards/{id}/readings") {
+      const r = await addReading(id!, parseBody(event));
+      return r ? json(200, r) : json(404, { error: "Slab Guard not found or expired." });
+    }
     return json(404, { error: "Not found." });
   } catch (err) {
     if (err instanceof ValidationError) return json(400, { error: err.message });
