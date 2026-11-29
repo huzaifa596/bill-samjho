@@ -100,7 +100,7 @@ and every number can be traced to the tariff source in `data/tariffs/`.
 - TypeScript everywhere; Node 22.
 - Infrastructure as code: **AWS CDK (TypeScript)**, so one command deploys everything.
 - Frontend: **React + Vite**, hosted on Amplify.
-- Region: **us-east-1** (confirm Textract and the chosen Bedrock model are both available there in Phase 0).
+- Region: **ap-southeast-2 (Sydney)**. It is the project's assigned Region under the new AWS experience, and resources cannot be created in other Regions. Bedrock models are called through APAC or global cross-Region inference profiles where needed.
 - Repo layout:
   ```
   packages/tariff/   tariff engine + tests (pure code, no AWS)
@@ -124,8 +124,8 @@ and every number can be traced to the tariff source in `data/tariffs/`.
 - [ ] **YOU:** create a **budget alert** (for example $5) in AWS Billing → Budgets. Do this before anything is deployed.
 - [x] **CLAUDE:** install the AWS CLI (aws-cli 2.42.5 installed) and check that the AWS CDK runs (CDK 2.1149.0 via `npx aws-cdk`).
 - [ ] **YOU:** sign the CLI in yourself. The easiest way is `aws login`, which opens the browser and uses your console sign-in. The alternatives are `aws configure sso`, or `aws configure` with an IAM user's keys. **Never paste keys into chat.**
-- [ ] **CLAUDE:** check the sign-in with `aws sts get-caller-identity`, then run `cdk bootstrap` in us-east-1.
-- [ ] **YOU:** open Bedrock in the console (us-east-1) and confirm you can run **Claude Haiku** (or **Amazon Nova Lite** as the fallback) in the playground. Anthropic models may ask for a one-time use-case form, so fill it in **now**, because approval can take time.
+- [ ] **CLAUDE:** check the sign-in with `aws sts get-caller-identity`, then run `cdk bootstrap` in ap-southeast-2.
+- [ ] **YOU:** open Bedrock in the console (ap-southeast-2) and confirm you can run **Claude Haiku** (or **Amazon Nova Lite** as the fallback) in the playground. Anthropic models may ask for a one-time use-case form, so fill it in **now**, because approval can take time.
 - [ ] **CLAUDE:** check Textract, Polly (is Urdu supported?) and Translate from the CLI and record the results here.
 - [ ] **YOU (later, Phase 7):** click the SNS "confirm subscription" email for Slab Guard alerts.
 
