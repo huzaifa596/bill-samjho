@@ -7,8 +7,8 @@ import {
 
 const client = new BedrockRuntimeClient({});
 
-/** Claude Haiku 4.5 through the Australia cross-Region inference profile (stays in AU Regions). */
-export const MODEL_ID = process.env.BEDROCK_MODEL_ID ?? "au.anthropic.claude-haiku-4-5-20251001-v1:0";
+/** Set by the stack: Amazon Nova Pro (APAC profile) by default, Claude Haiku 4.5 (AU profile) with -c model=claude. */
+export const MODEL_ID = process.env.BEDROCK_MODEL_ID ?? "apac.amazon.nova-pro-v1:0";
 
 /**
  * Calls Bedrock with one forced tool, so the answer is always a JSON object matching `schema`.

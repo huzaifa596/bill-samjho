@@ -24,3 +24,4 @@ data/meters/*
 .idea/
 .DS_Store
 Thumbs.db
+infra/cdk-outputs.json

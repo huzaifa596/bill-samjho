@@ -1,0 +1,23 @@
+{
+  "name": "@bill-samjho/infra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AWS CDK stack for Bill Samjho (ap-southeast-2)",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "synth": "cdk synth --strict",
+    "diff": "cdk diff",
+    "deploy": "cdk deploy --require-approval never --outputs-file cdk-outputs.json",
+    "destroy": "cdk destroy"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.200.0",
+    "constructs": "^10.4.0"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.1100.0",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.19.0"
+  }
+}

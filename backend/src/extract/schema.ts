@@ -77,32 +77,19 @@ export const extractionJsonSchema = {
         required: ["month", "units"],
       },
     },
-    charges: {
-      type: "object",
-      properties: {
-        energy: { ...NUM, description: "Cost of electricity / energy charges (units x rate)." },
-        fixed: { ...NUM, description: "Fixed charges." },
-        fcSurcharge: { ...NUM, description: "F.C. surcharge." },
-        fca: { ...NUM, description: "Fuel price/charges adjustment (FPA/FCA). Negative if a credit." },
-        qta: { ...NUM, description: "Quarterly tariff adjustment (QTR/QTA). Negative if a credit." },
-        electricityDuty: { ...NUM, description: "Electricity duty (E.D.)." },
-        gst: { ...NUM, description: "General sales tax (GST)." },
-        incomeTax: { ...NUM, description: "Income tax (I.TAX)." },
-        tvFee: { ...NUM, description: "TV fee, if printed." },
-        other: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: { label: { type: "string" }, amount: { type: "number" } },
-            required: ["label", "amount"],
-          },
+    chargeLines: {
+      type: "array",
+      description:
+        "Every money line in the charges and totals sections, top to bottom, with the label EXACTLY as printed and its amount. Include current bill, arrears and payable lines.",
+      items: {
+        type: "object",
+        properties: {
+          label: { type: "string", description: "Label exactly as printed, e.g. 'COST OF ELECTRICITY', 'GST'." },
+          amount: { type: "number", description: "Amount printed on the same line. Negative for credits." },
         },
+        required: ["label", "amount"],
       },
-      required: ["energy", "fixed", "fcSurcharge", "fca", "qta", "electricityDuty", "gst", "incomeTax", "tvFee", "other"],
     },
-    currentBill: { ...NUM, description: "Current month's bill before arrears." },
-    arrears: NUM,
-    totalPayable: { ...NUM, description: "Amount payable within due date." },
     uncertainFields: {
       type: "array",
       items: { type: "string" },
@@ -112,8 +99,7 @@ export const extractionJsonSchema = {
   },
   required: [
     "isElectricityBill", "utility", "billingMonth", "dueDate", "tariffCode", "category", "sanctionedLoadKw", "phase",
-    "previousReading", "currentReading", "multiplier", "units", "history", "charges", "currentBill", "arrears",
-    "totalPayable", "uncertainFields", "notes",
+    "previousReading", "currentReading", "multiplier", "units", "history", "chargeLines", "uncertainFields", "notes",
   ],
 } as const;
 
@@ -166,12 +152,67 @@ const positive = (v: unknown): number | null => {
   return n !== null && n > 0 ? n : null;
 };
 
+type ChargeField = Exclude<keyof ExtractedBill["charges"], "other">;
+type TotalField = "currentBill" | "arrears" | "totalPayable";
+
+/** Printed label -> field. Order matters: the first match wins (e.g. "F.C SURCHARGE" before fuel adjustment). */
+const LABEL_RULES: [RegExp, ChargeField | TotalField | "skip"][] = [
+  [/after\s+due\s+date|l\.?\s?p\.?\s*surcharge|late\s+payment/i, "skip"],
+  [/within\s+due\s+date|total\s+payable|amount\s+payable|^payable/i, "totalPayable"],
+  [/current\s+bill/i, "currentBill"],
+  [/arrear/i, "arrears"],
+  [/cost\s+of\s+electricity|energy\s+charge|^energy\b|variable\s+charge/i, "energy"],
+  [/fixed\s+charge/i, "fixed"],
+  [/f\.?\s?c\.?\s*sur/i, "fcSurcharge"],
+  [/fuel|\bf\.?\s?p\.?\s?a\b|\bf\.?\s?c\.?\s?a\b/i, "fca"],
+  [/\bq\.?\s?t\.?\s?a\b|\bqtr\b|quarter/i, "qta"],
+  [/electricity\s+duty|\be\.?\s?duty\b|^e\.?d\.?$/i, "electricityDuty"],
+  [/\bg\.?\s?s\.?\s?t\b|sales\s+tax/i, "gst"],
+  [/income\s+tax|\bi\.?\s?tax\b/i, "incomeTax"],
+  [/\bp?tv\s+fee/i, "tvFee"],
+  [/^(sub\s*)?total\b|charges\s+total|^total\s/i, "skip"],
+];
+
+/** Maps printed charge lines to fields in code, so a model can't shift values between fields. */
+export function mapChargeLines(lines: { label: string; amount: number }[]) {
+  const charges: ExtractedBill["charges"] = {
+    energy: null, fixed: null, fcSurcharge: null, fca: null, qta: null, electricityDuty: null, gst: null,
+    incomeTax: null, tvFee: null, other: [],
+  };
+  const totals: Record<TotalField, number | null> = { currentBill: null, arrears: null, totalPayable: null };
+  for (const { label, amount } of lines) {
+    const field = LABEL_RULES.find(([re]) => re.test(label.trim()))?.[1];
+    if (field === "skip") continue;
+    if (field === "currentBill" || field === "arrears" || field === "totalPayable") {
+      totals[field] ??= amount;
+    } else if (field) {
+      charges[field] = (charges[field] ?? 0) + amount;
+    } else if (charges.other.length < 10) {
+      charges.other.push({ label: label.trim().slice(0, 60), amount });
+    }
+  }
+  return { charges, totals };
+}
+
 /** Cleans the model's (or the user's) JSON into a well-typed ExtractedBill. Never throws. */
 export function normalizeExtraction(input: unknown): ExtractedBill {
   const r = isObj(input) ? input : {};
-  const c = isObj(r.charges) ? r.charges : {};
-  const others = Array.isArray(c.other) ? c.other : [];
   const history = Array.isArray(r.history) ? r.history : [];
+
+  // Model output has printed chargeLines; a confirmed bill from the UI already has a charges object.
+  let c: Raw = isObj(r.charges) ? r.charges : {};
+  let totals: Raw = r;
+  if (Array.isArray(r.chargeLines)) {
+    const lines = r.chargeLines
+      .filter(isObj)
+      .map((l) => ({ label: toStr(l.label, 80), amount: toNumber(l.amount) }))
+      .filter((l): l is { label: string; amount: number } => l.label !== null && l.amount !== null)
+      .slice(0, 40);
+    const mapped = mapChargeLines(lines);
+    c = mapped.charges as unknown as Raw;
+    totals = mapped.totals;
+  }
+  const others = Array.isArray(c.other) ? c.other : [];
 
   return {
     isElectricityBill: r.isElectricityBill !== false,
@@ -207,9 +248,9 @@ export function normalizeExtraction(input: unknown): ExtractedBill {
         .filter((o): o is { label: string; amount: number } => o.label !== null && o.amount !== null)
         .slice(0, 10),
     },
-    currentBill: toNumber(r.currentBill),
-    arrears: toNumber(r.arrears),
-    totalPayable: toNumber(r.totalPayable),
+    currentBill: toNumber(totals.currentBill),
+    arrears: toNumber(totals.arrears),
+    totalPayable: toNumber(totals.totalPayable),
     uncertainFields: (Array.isArray(r.uncertainFields) ? r.uncertainFields : [])
       .map((f) => toStr(f, 40))
       .filter((f): f is string => f !== null)

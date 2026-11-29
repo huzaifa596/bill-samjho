@@ -4,6 +4,7 @@ export const EXTRACT_SYSTEM_PROMPT = `You read photos of Pakistani electricity b
 
 Rules:
 - Copy numbers exactly as printed. Never calculate, correct or guess a value. If a value is not printed or not readable, use null.
+- In chargeLines, copy EVERY money line of the charges and totals sections, top to bottom: the label exactly as printed and the amount on that same line. Do not rename, merge or skip lines, and do not move an amount to a different label.
 - Amounts are in rupees. Write credits (printed with a minus sign, brackets or "CR") as negative numbers.
 - Months as YYYY-MM, dates as YYYY-MM-DD.
 - "units" is the units (kWh) billed for this month, not a history value.

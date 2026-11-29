@@ -55,6 +55,55 @@ describe("normalizeExtraction", () => {
   });
 });
 
+describe("printed charge lines are mapped to fields by code", () => {
+  it("maps the sample bill's lines, skipping late-payment lines", () => {
+    const bill = normalizeExtraction({
+      units: 213,
+      chargeLines: [
+        { label: "COST OF ELECTRICITY", amount: 7050.3 },
+        { label: "FIXED CHARGES", amount: 700 },
+        { label: "F.C SURCHARGE", amount: 687.99 },
+        { label: "FUEL PRICE ADJUSTMENT", amount: -21.3 },
+        { label: "ELECTRICITY DUTY", amount: 105.75 },
+        { label: "GST", amount: 1515.06 },
+        { label: "INCOME TAX", amount: 0 },
+        { label: "CURRENT BILL", amount: 10037.8 },
+        { label: "ARREARS", amount: 0 },
+        { label: "PAYABLE WITHIN DUE DATE", amount: 10037.8 },
+        { label: "LP SURCHARGE", amount: 705.03 },
+        { label: "PAYABLE AFTER DUE DATE", amount: 10742.83 },
+        { label: "Water conservancy", amount: 10 },
+      ],
+    });
+    expect(bill.charges).toEqual({
+      energy: 7050.3,
+      fixed: 700,
+      fcSurcharge: 687.99,
+      fca: -21.3,
+      qta: null,
+      electricityDuty: 105.75,
+      gst: 1515.06,
+      incomeTax: 0,
+      tvFee: null,
+      other: [{ label: "Water conservancy", amount: 10 }],
+    });
+    expect([bill.currentBill, bill.arrears, bill.totalPayable]).toEqual([10037.8, 0, 10037.8]);
+  });
+
+  it("recognises common short labels", () => {
+    const { charges } = normalizeExtraction({
+      chargeLines: [
+        { label: "E.DUTY", amount: 1 },
+        { label: "QTR TARIFF ADJ", amount: 2 },
+        { label: "FPA", amount: 3 },
+        { label: "PTV FEE", amount: 35 },
+        { label: "I.TAX", amount: 4 },
+      ],
+    });
+    expect(charges).toMatchObject({ electricityDuty: 1, qta: 2, fca: 3, tvFee: 35, incomeTax: 4 });
+  });
+});
+
 describe("toBillInput", () => {
   it("maps a confirmed bill to the engine input, history newest first without the bill's own month", () => {
     const input = toBillInput(
