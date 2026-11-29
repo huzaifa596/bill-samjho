@@ -25,3 +25,4 @@ data/meters/*
 .DS_Store
 Thumbs.db
 infra/cdk-outputs.json
+frontend/site.zip

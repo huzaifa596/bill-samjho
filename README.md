@@ -2,6 +2,8 @@
 
 **AI that explains, audits and predicts your electricity bill, in Urdu and English.**
 
+**Live:** https://main.d18jz57a4j2vme.amplifyapp.com
+
 Upload a photo of your bill. Bill Samjho reads it, recomputes it from the official tariff
 **in plain code** (not the LLM), explains every charge in simple Urdu, flags anything that looks wrong,
 and drafts a complaint letter. **Slab Guard** goes one step further and warns you *before* you cross
@@ -175,7 +177,7 @@ Textract test call all succeed.
 | 6 ✅ | **Explain + voice + letter:** Bedrock explanation, what-if, protected-slab warning, Polly or browser voice, complaint letter | Each sample bill gets a correct explanation; numbers in the text match the engine | 1h |
 | 7 ✅ | **Slab Guard:** readings (photo or manual), forecast, EventBridge schedule, SNS alert | A test reading near 200 units sends a real alert email | 2h |
 | 8 | **Login (optional):** Cognito, guest mode kept | Sign-up/in works; guest mode still works | 45m |
-| 9 | **Deploy:** Amplify live link, CloudWatch dashboard, smoke test | A judge can open the link on a phone and finish the flow | 45m |
+| 9 ✅ | **Deploy:** Amplify live link, CloudWatch dashboard, smoke test | A judge can open the link on a phone and finish the flow | 45m |
 | 10 | **Submission kit:** final README, architecture diagram, demo script, Devpost text, AI disclosure | Owner has recorded the 2–3 min video and submitted | 1.5h |
 
 ### Progress
@@ -229,6 +231,14 @@ Three real LESCO web bills for Nov 2026 were added: protected 74 units/3 kW, non
   - Optional email alerts: SNS with a per-guard filter policy, plus an EventBridge Scheduler reminder every 3 days that deletes itself.
   - Shareable link `#/guard/<id>`, kept for 60 days.
   - Checked in the browser without email. **Email alerts have not been tried with a real address yet.**
+
+### Phase 9: live (29 Nov)
+- **Live:** https://main.d18jz57a4j2vme.amplifyapp.com, served by Amplify Hosting with security headers (HSTS, nosniff, frame-deny). The Amplify app is part of the CDK stack.
+- **Deploy everything:**
+  1. `npm run deploy`: backend, then
+  2. `npm run deploy:frontend`: builds against the live API, zips with forward-slash paths, uploads to Amplify and waits.
+- Reminder emails link back to the live site (`APP_URL` comes from the Amplify app).
+- Checked on the live site: the full sample-bill flow on desktop and on a 390 px phone, through the public API. The pdf.js worker is served as `application/javascript`.
 
 ### Timeline
 - **Sun 29 Nov:** Phase 0, then Phases 1–5.

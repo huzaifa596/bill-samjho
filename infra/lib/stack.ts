@@ -1,4 +1,5 @@
 import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from "aws-cdk-lib";
+import { CfnApp, CfnBranch } from "aws-cdk-lib/aws-amplify";
 import { CorsHttpMethod, HttpApi, HttpMethod, type CfnStage } from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { AttributeType, BillingMode, Table } from "aws-cdk-lib/aws-dynamodb";
@@ -76,6 +77,28 @@ export class BillSamjhoStack extends Stack {
     });
     const guardTopic = new Topic(this, "GuardAlerts", { displayName: "Bill Samjho" });
 
+    // ---------- hosting: Amplify app with manual (zip) deployments of frontend/dist ----------
+    const site = new CfnApp(this, "Site", {
+      name: "bill-samjho",
+      description: "Bill Samjho frontend",
+      platform: "WEB",
+      customHeaders: [
+        "customHeaders:",
+        "  - pattern: '**'",
+        "    headers:",
+        "      - key: Strict-Transport-Security",
+        "        value: max-age=31536000; includeSubDomains",
+        "      - key: X-Content-Type-Options",
+        "        value: nosniff",
+        "      - key: Referrer-Policy",
+        "        value: strict-origin-when-cross-origin",
+        "      - key: X-Frame-Options",
+        "        value: DENY",
+      ].join("\n"),
+    });
+    const branch = new CfnBranch(this, "SiteMain", { appId: site.attrAppId, branchName: "main", stage: "PRODUCTION" });
+    const appUrl = `https://${branch.branchName}.${site.attrDefaultDomain}`;
+
     // ---------- functions ----------
     const fn = (name: string, file: string, handler: string, extra: Partial<NodejsFunctionProps> = {}) =>
       new NodejsFunction(this, name, {
@@ -114,7 +137,7 @@ export class BillSamjhoStack extends Stack {
       guardTopic.grantPublish(f);
       f.addEnvironment("GUARDS_TABLE", guards.tableName);
       f.addEnvironment("GUARD_TOPIC_ARN", guardTopic.topicArn);
-      f.addEnvironment("APP_URL", (this.node.tryGetContext("appUrl") as string | undefined) ?? "");
+      f.addEnvironment("APP_URL", appUrl);
     }
     apiFn.addEnvironment("REMINDER_FN_ARN", reminderFn.functionArn);
     apiFn.addEnvironment("SCHEDULER_ROLE_ARN", schedulerRole.roleArn);
@@ -238,6 +261,8 @@ export class BillSamjhoStack extends Stack {
     stage.defaultRouteSettings = { throttlingBurstLimit: 20, throttlingRateLimit: 10 };
 
     new CfnOutput(this, "ApiUrl", { value: api.apiEndpoint });
+    new CfnOutput(this, "AppUrl", { value: appUrl });
+    new CfnOutput(this, "AmplifyAppId", { value: site.attrAppId });
     new CfnOutput(this, "BedrockModel", { value: model.profile });
     new CfnOutput(this, "BucketName", { value: bucket.bucketName });
     new CfnOutput(this, "TableName", { value: table.tableName });
