@@ -1,3 +1,4 @@
+import { Logo } from "../components/Logo";
 import { useT, type Lang } from "../i18n";
 
 export type Section = "check" | "guard" | "guide";
@@ -51,12 +52,7 @@ export function Shell({
     <div className="shell">
       <aside className="side no-print">
         <a className="side-logo" href="#/" aria-label={t("appName")}>
-          <span className="logo-mark" aria-hidden>
-            <svg viewBox="0 0 24 24" width="17" height="17">
-              <path d="M13.5 2 5 13.5h5.5L9 22l9-12h-5.5z" fill="currentColor" />
-            </svg>
-          </span>
-          <span>{t("appName")}</span>
+          <Logo size={24} />
         </a>
         <nav className="side-nav" aria-label="Dashboard">
           {items.map((it) => (
@@ -87,12 +83,7 @@ export function Shell({
       <div className="main-col">
         <header className="mobile-top no-print">
           <a className="side-logo" href="#/">
-            <span className="logo-mark" aria-hidden>
-              <svg viewBox="0 0 24 24" width="16" height="16">
-                <path d="M13.5 2 5 13.5h5.5L9 22l9-12h-5.5z" fill="currentColor" />
-              </svg>
-            </span>
-            <span>{t("appName")}</span>
+            <Logo size={20} urdu={false} />
           </a>
           <div className="lang-toggle" role="group" aria-label="Language">
             <button aria-pressed={lang === "en"} onClick={() => onLang("en")}>

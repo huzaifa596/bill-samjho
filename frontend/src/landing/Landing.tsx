@@ -2,6 +2,7 @@ import { computeCharges } from "@bill-samjho/tariff";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { LangContext, type Lang } from "../i18n";
 import { rs, tariff } from "../tariff";
+import { Logo } from "../components/Logo";
 import { CountUp, GlowButton, Marquee, SplitText, SpotlightCard } from "./bits";
 import { L } from "./copy";
 import { LiquidReveal } from "./LiquidReveal";
@@ -46,13 +47,8 @@ function Nav({ lang, onLang }: { lang: Lang; onLang: (l: Lang) => void }) {
   }, []);
   return (
     <header className={`lp-nav${scrolled ? " scrolled" : ""}`}>
-      <a className="lp-logo" href="#top" data-scroll>
-        <span className="lp-logo-mark" aria-hidden>
-          <svg viewBox="0 0 24 24" width="18" height="18">
-            <path d="M13.5 2 5 13.5h5.5L9 22l9-12h-5.5z" fill="currentColor" />
-          </svg>
-        </span>
-        <span>{lang === "ur" ? "بل سمجھو" : "Bill Samjho"}</span>
+      <a className="lp-logo" href="#top" data-scroll aria-label="Bill Samjho">
+        <Logo size={24} />
       </a>
       <nav className="lp-links" aria-label="Sections">
         <a href="#how" data-scroll>{c.how}</a>
@@ -311,6 +307,21 @@ function StepVisual({ step }: { step: number }) {
   );
 }
 
+const ico = (d: string) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d={d} />
+  </svg>
+);
+/** Line icons in the brand amber: receipt, speech, cliff, shield, letter, lock. */
+const FEATURE_ICONS = [
+  ico("M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21zM9 8h6M9 12h6M9 16h3"),
+  ico("M4 5h16v11H9l-5 4zM8 9h8M8 12h5"),
+  ico("M3 17h7l2-9h9M17 4l4 4-4 4"),
+  ico("M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6zM13 8l-3 5h4l-2 4"),
+  ico("M3 6h18v12H3zM3 7l9 6 9-6"),
+  ico("M6 10V7a6 6 0 0 1 12 0v3M5 10h14v10H5zM12 14v3"),
+];
+
 function Features() {
   const lang = useContext(LangContext);
   const c = L[lang];
@@ -323,7 +334,7 @@ function Features() {
       <div className="bento">
         {c.feats.map((f, i) => (
           <SpotlightCard key={f.t} className={`bento-${i}`}>
-            <span className="feat-icon">{f.i}</span>
+            <span className="feat-icon">{FEATURE_ICONS[i]}</span>
             <h3>{f.t}</h3>
             <p>{f.d}</p>
           </SpotlightCard>
@@ -489,7 +500,7 @@ function FinalCta() {
         </GlowButton>
       </div>
       <footer className="lp-footer">
-        <span>⚡ Bill Samjho</span>
+        <Logo size={20} urdu={false} />
         <span>{c.footer}</span>
       </footer>
     </section>

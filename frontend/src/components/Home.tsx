@@ -80,7 +80,10 @@ export function Home({ onPhoto, onGuard, onGuide }: { onPhoto: (file: Blob) => v
           </div>
           <button className="card guard-promo" onClick={onGuard}>
             <span className="guard-icon" aria-hidden>
-              🛡️
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z" />
+              <path d="m13 8-3 5h4l-2 4" />
+            </svg>
             </span>
             <span>
               <b>{t("guardTitle")}</b>
