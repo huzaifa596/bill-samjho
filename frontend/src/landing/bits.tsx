@@ -6,17 +6,18 @@ export function SplitText({ text, className = "", delay = 0, as: Tag = "span" }:
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!ref.current || prefersReducedMotion()) return;
-    const words = ref.current.querySelectorAll(".sw-in");
-    const tw = gsap.fromTo(words, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1, ease: "expo.out", stagger: 0.06, delay });
-    return () => {
-      tw.kill();
-    };
+    const ctx = gsap.context(() => {
+      gsap.fromTo(".sw-in", { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1, ease: "expo.out", stagger: 0.06, delay });
+    }, ref);
+    return () => ctx.revert();
   }, [text, delay]);
   return (
     <Tag ref={ref as never} className={className} aria-label={text}>
       {text.split(" ").map((w, i) => (
-        <span className="sw" key={`${w}-${i}`} aria-hidden>
-          <span className="sw-in">{w}</span>{" "}
+        <span key={`${w}-${i}`}>
+          <span className="sw" aria-hidden>
+            <span className="sw-in">{w}</span>
+          </span>{" "}
         </span>
       ))}
     </Tag>

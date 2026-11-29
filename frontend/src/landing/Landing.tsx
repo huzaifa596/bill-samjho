@@ -79,17 +79,16 @@ function Hero() {
 
   useEffect(() => {
     if (!card.current || prefersReducedMotion()) return;
-    const tl = gsap.timeline({ delay: 0.25 });
-    tl.from(".lp-hero .eyebrow-pill", { y: 16, opacity: 0, duration: 0.7, ease: "power3.out" })
-      .from(".lp-hero .lp-sub, .lp-hero .lp-ctas, .lp-hero .lp-trust", { y: 20, opacity: 0, duration: 0.8, stagger: 0.1, ease: "power3.out" }, 0.55)
-      .from(card.current, { y: 60, rotateX: 14, opacity: 0, duration: 1.3, ease: "expo.out" }, 0.4);
-    // Gentle parallax tilt on scroll.
-    const st = gsap.to(card.current, { yPercent: -8, rotate: -2, ease: "none", scrollTrigger: { trigger: ".lp-hero", start: "top top", end: "bottom top", scrub: true } });
-    return () => {
-      tl.kill();
-      st.scrollTrigger?.kill();
-      st.kill();
-    };
+    // gsap.context + revert keeps React's double-run effects from leaving elements hidden.
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({ delay: 0.25 });
+      tl.from(".lp-hero .eyebrow-pill", { y: 16, opacity: 0, duration: 0.7, ease: "power3.out" })
+        .from(".lp-hero .lp-sub, .lp-hero .lp-ctas, .lp-hero .lp-trust", { y: 20, opacity: 0, duration: 0.8, stagger: 0.1, ease: "power3.out" }, 0.55)
+        .from(card.current, { y: 60, rotateX: 14, opacity: 0, duration: 1.3, ease: "expo.out" }, 0.4);
+      // Gentle parallax tilt on scroll.
+      gsap.to(card.current, { yPercent: -8, rotate: -2, ease: "none", scrollTrigger: { trigger: ".lp-hero", start: "top top", end: "bottom top", scrub: true } });
+    });
+    return () => ctx.revert();
   }, [lang]);
 
   return (
@@ -112,7 +111,7 @@ function Hero() {
           <p className="lp-sub">{c.sub}</p>
           <div className="lp-ctas">
             <GlowButton href="#/app">
-              {c.ctaPrimary} <span aria-hidden>→</span>
+              {c.ctaPrimary} <span className="arr" aria-hidden>→</span>
             </GlowButton>
             <a className="lp-btn-ghost" href="#how" data-scroll>
               {c.ctaSecondary}
@@ -129,7 +128,8 @@ function Hero() {
         <div className="lp-hero-visual" ref={card}>
           <XrayBill />
           <p className="xray-hint">
-            <span className="cursor-dot" aria-hidden /> {c.xrayHint}
+            <span className="cursor-dot" aria-hidden /> <span className="hint-mouse">{c.xrayHint}</span>
+            <span className="hint-touch">{c.xrayHintTouch}</span>
           </p>
         </div>
       </div>
@@ -192,7 +192,7 @@ function XrayBill() {
       </div>
     </div>
   );
-  return <LiquidReveal base={shell(false)} reveal={shell(true)} radius={110} className="xray-wrap" />;
+  return <LiquidReveal base={shell(false)} reveal={shell(true)} radius={150} className="xray-wrap" />;
 }
 
 function Stats() {
@@ -485,7 +485,7 @@ function FinalCta() {
         <h2 className="grad-text">{c.finalTitle}</h2>
         <p>{c.finalSub}</p>
         <GlowButton href="#/app">
-          {c.ctaPrimary} <span aria-hidden>→</span>
+          {c.ctaPrimary} <span className="arr" aria-hidden>→</span>
         </GlowButton>
       </div>
       <footer className="lp-footer">

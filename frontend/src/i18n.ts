@@ -10,7 +10,7 @@ const strings = {
     en: "Take a photo of your LESCO bill. We read it, recompute it from the official NEPRA tariff, and explain every charge in simple Urdu and English.",
     ur: "اپنے لیسکو بل کی تصویر لیں۔ ہم اسے پڑھ کر نیپرا کے سرکاری ٹیرف سے دوبارہ حساب کرتے ہیں اور ہر چارج آسان اردو اور انگریزی میں سمجھاتے ہیں۔",
   },
-  takePhoto: { en: "Take or upload a photo", ur: "تصویر لیں یا اپلوڈ کریں" },
+  takePhoto: { en: "Take a photo", ur: "تصویر لیں" },
   trySample: { en: "Try with a sample bill", ur: "نمونے کے بل سے آزمائیں" },
   privacy: {
     en: "Your photo is deleted as soon as it is read. Names, addresses and reference numbers are never stored.",

@@ -270,3 +270,4 @@ html[dir="rtl"] .page-hero h1 { line-height: 1.9; }
   .steps-row { grid-template-columns: 1fr; }
   .glossary div { grid-template-columns: 1fr; gap: 2px; }
 }
+@media (max-width: 480px) { .compare th, .compare td { font-size: 13.5px; padding: 9px 4px; } .compare td { white-space: nowrap; } }

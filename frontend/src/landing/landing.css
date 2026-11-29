@@ -289,3 +289,19 @@ html[dir="rtl"] .final-card h2 { line-height: 1.8; }
 @media (prefers-reduced-motion: reduce) {
   .blob, .marquee-track, .glow-btn, .pulse, .sv-scan { animation: none !important; }
 }
+
+/* pinned steps: keep all four on screen; only the active one shows its description */
+@media (min-width: 900px) {
+  .lp-how { min-height: auto; padding-top: 36px; }
+  .lp-how .lp-sec-head { margin-bottom: 28px; }
+  .how-steps li { padding: 16px 20px; }
+  .how-steps li p { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .45s ease, opacity .35s ease; }
+  .how-steps li.on p { max-height: 120px; opacity: 1; margin-top: 4px; }
+  .how-visual { aspect-ratio: auto; height: min(56vh, 470px); }
+}
+.liquid-reveal { overflow: hidden; border-radius: 24px; }
+.xray-foot { min-height: 40px; display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hint-touch { display: none; }
+@media (hover: none) { .hint-mouse { display: none; } .hint-touch { display: inline; } }
+@media (max-width: 640px) { .xray-foot { font-size: 11.5px; } }
+html[dir="rtl"] .arr { display: inline-block; transform: scaleX(-1); }
