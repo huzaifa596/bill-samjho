@@ -10,38 +10,102 @@
     ]
   },
   "verification": {
-    "status": "needs-check-against-real-bills",
-    "note": "The PDF is a low-resolution scan. Values marked 'uncertain' have a blurry digit and must be confirmed against a real LESCO bill before the demo."
+    "status": "verified-against-real-bills",
+    "note": "Checked on 29 Nov 2026 against three real LESCO Nov-2026 web bills using the itemised breakdown in each bill's QR code: protected 10.54/kWh, protected 1-100 fixed 200/kW, ToU 34.53/46.85 and ToU fixed 675/kW on MDI all match. Values still marked 'uncertain' were not covered by those bills."
   },
   "currency": "PKR",
   "sanctioned_load_below_5kw": {
     "lifeline": {
       "$comment": "No fixed charges. Lifeline consumers get NO slab benefit.",
       "slabs": [
-        { "from": 1, "to": 50, "rate_per_kwh": 3.95, "fixed_per_kw_month": 0 },
-        { "from": 51, "to": 100, "rate_per_kwh": 7.74, "fixed_per_kw_month": 0 }
+        {
+          "from": 1,
+          "to": 50,
+          "rate_per_kwh": 3.95,
+          "fixed_per_kw_month": 0
+        },
+        {
+          "from": 51,
+          "to": 100,
+          "rate_per_kwh": 7.74,
+          "fixed_per_kw_month": 0
+        }
       ]
     },
     "protected": {
       "$comment": "Only protected consumers get the 'one previous slab' benefit: units up to the previous slab's limit are billed at the previous slab's rate.",
       "one_previous_slab_benefit": true,
       "slabs": [
-        { "from": 1, "to": 100, "rate_per_kwh": 10.54, "fixed_per_kw_month": 200 },
-        { "from": 101, "to": 200, "rate_per_kwh": 13.01, "fixed_per_kw_month": 300, "uncertain": "fixed charge may be 200; a second (model) reading of the scan saw 200" }
+        {
+          "from": 1,
+          "to": 100,
+          "rate_per_kwh": 10.54,
+          "fixed_per_kw_month": 200
+        },
+        {
+          "from": 101,
+          "to": 200,
+          "rate_per_kwh": 13.01,
+          "fixed_per_kw_month": 300,
+          "uncertain": "fixed charge may be 200; a second (model) reading of the scan saw 200"
+        }
       ]
     },
     "unprotected": {
       "$comment": "No slab benefit: ALL units are billed at the rate of the slab the total falls in.",
       "one_previous_slab_benefit": false,
       "slabs": [
-        { "from": 1, "to": 100, "rate_per_kwh": 22.44, "fixed_per_kw_month": 275 },
-        { "from": 101, "to": 200, "rate_per_kwh": 28.91, "fixed_per_kw_month": 300 },
-        { "from": 201, "to": 300, "rate_per_kwh": 33.10, "fixed_per_kw_month": 350 },
-        { "from": 301, "to": 400, "rate_per_kwh": 36.46, "fixed_per_kw_month": 400, "uncertain": "rate may be 36.48" },
-        { "from": 401, "to": 500, "rate_per_kwh": 38.95, "fixed_per_kw_month": 500 },
-        { "from": 501, "to": 600, "rate_per_kwh": 40.22, "fixed_per_kw_month": 675, "uncertain": "rate may be 40.32" },
-        { "from": 601, "to": 700, "rate_per_kwh": 41.62, "fixed_per_kw_month": 675, "uncertain": "rate may be 41.68" },
-        { "from": 701, "to": null, "rate_per_kwh": 47.20, "fixed_per_kw_month": 675 }
+        {
+          "from": 1,
+          "to": 100,
+          "rate_per_kwh": 22.44,
+          "fixed_per_kw_month": 275
+        },
+        {
+          "from": 101,
+          "to": 200,
+          "rate_per_kwh": 28.91,
+          "fixed_per_kw_month": 300
+        },
+        {
+          "from": 201,
+          "to": 300,
+          "rate_per_kwh": 33.1,
+          "fixed_per_kw_month": 350
+        },
+        {
+          "from": 301,
+          "to": 400,
+          "rate_per_kwh": 36.46,
+          "fixed_per_kw_month": 400,
+          "uncertain": "rate may be 36.48"
+        },
+        {
+          "from": 401,
+          "to": 500,
+          "rate_per_kwh": 38.95,
+          "fixed_per_kw_month": 500
+        },
+        {
+          "from": 501,
+          "to": 600,
+          "rate_per_kwh": 40.22,
+          "fixed_per_kw_month": 675,
+          "uncertain": "rate may be 40.32"
+        },
+        {
+          "from": 601,
+          "to": 700,
+          "rate_per_kwh": 41.62,
+          "fixed_per_kw_month": 675,
+          "uncertain": "rate may be 41.68"
+        },
+        {
+          "from": 701,
+          "to": null,
+          "rate_per_kwh": 47.2,
+          "fixed_per_kw_month": 675
+        }
       ]
     }
   },
@@ -49,9 +113,14 @@
     "peak_per_kwh": 46.85,
     "off_peak_per_kwh": 34.53,
     "fixed_per_kw_month": 675,
-    "fixed_basis": "50% of sanctioned load or MDI, whichever is higher"
+    "fixed_basis": "50% of sanctioned load or MDI, whichever is higher",
+    "verified": "Matches a real Nov-2026 ToU bill (A-1b(03)T): 34.530 x 85 + 46.850 x 22, fixed 675 x MDI 2.501 = 1688."
   },
-  "prepaid": { "rate_per_kwh": 42.12, "fixed_per_kw_month": 675, "uncertain": "rate may be 42.13" },
+  "prepaid": {
+    "rate_per_kwh": 42.12,
+    "fixed_per_kw_month": 675,
+    "uncertain": "rate may be 42.13"
+  },
   "fixed_charges_basis": {
     "non_tou": "sanctioned load (kW) x fixed_per_kw_month",
     "tou": "50% of sanctioned load or MDI, whichever is higher"
@@ -64,7 +133,7 @@
   "rules_not_in_this_document": {
     "protected_status": {
       "rule": "Residential consumer whose consumption has stayed at or below 200 units in each of the previous 6 months; crossing 200 units loses protected status for the next 6 months",
-      "status": "UNVERIFIED: secondary sources only (calculator sites). Confirm against an official LESCO/NEPRA source or the 'protected/unprotected' marking on a real bill."
+      "status": "CORROBORATED by real bills (not yet by an official text): a 125-unit bill was non-protected after 5 months above 200 within the last 6; a 74-unit bill was PROTECTED with the last 6 months all at or below 200."
     },
     "pass_through_items": {
       "$comment": "These change monthly or quarterly or depend on the consumer. The engine reads them from the bill and checks only that they are plausible; it does not recompute them.",
@@ -78,5 +147,24 @@
         "Arrears and late payment surcharge"
       ]
     }
+  },
+  "fc_surcharge_per_kwh": {
+    "protected": 0.43,
+    "unprotected": 3.23,
+    "tou": 3.23,
+    "lifeline": 0,
+    "source": "Real Nov-2026 LESCO bills (QR breakdown FC-SUR): 31.82 for 74 protected units, 345.61 for 107 ToU units. Lifeline value not observed (assumed 0)."
+  },
+  "taxes": {
+    "electricity_duty_rate": 0.015,
+    "electricity_duty_base": "energy charge + quarterly tariff adjustment",
+    "gst_rate": 0.18,
+    "gst_base": "energy + fixed + FC surcharge + QTA + meter rent + electricity duty (rounded to whole rupees)",
+    "fpa_taxes": "FPA electricity duty 1.5% of FPA; FPA GST 18% of (FPA + FPA duty), rounded",
+    "source": "Reproduced to the rupee on three real Nov-2026 LESCO bills (ED-RATE 1.5 printed in the bill QR). Punjab electricity duty; other provinces differ."
+  },
+  "meter_rent": {
+    "amount": 7.5,
+    "note": "Charged on some connections only (absent on one of the three sample bills)."
   }
 }

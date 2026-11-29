@@ -67,6 +67,7 @@ export function computeCharges(input: ChargeInput, tariff: TariffTable): Charges
   if (!Number.isInteger(units) || units < 0) {
     throw new Error(`Units must be a whole number of 0 or more (got ${units}).`);
   }
+  if (input.tou) return computeTou(input, tariff);
   const notes: string[] = [];
   const eff = effectiveCategory(input.category, units, tariff);
   if (eff.note) notes.push(eff.note);
@@ -110,6 +111,7 @@ export function computeCharges(input: ChargeInput, tariff: TariffTable): Charges
 
   return {
     category,
+    isTou: false,
     requestedCategory: input.category,
     units,
     slab,
@@ -117,6 +119,45 @@ export function computeCharges(input: ChargeInput, tariff: TariffTable): Charges
     fixed,
     minimumChargeApplied,
     total,
+    notes,
+  };
+}
+
+/**
+ * Time-of-use bill (tariff A-1b, sanctioned load 5 kW and above): peak and off-peak rates,
+ * fixed charge on the higher of MDI and 50% of sanctioned load. No slabs, no minimum charge.
+ */
+function computeTou(input: ChargeInput, tariff: TariffTable): Charges {
+  const { peakUnits, offPeakUnits } = input.tou!;
+  if (peakUnits + offPeakUnits !== input.units) {
+    throw new Error(`Peak (${peakUnits}) + off-peak (${offPeakUnits}) units must add up to ${input.units}.`);
+  }
+  const t = tariff.tou;
+  const lines: ChargeLine[] = [
+    { label: "off-peak", units: offPeakUnits, ratePerKwh: t.offPeakPerKwh, amount: multiply(offPeakUnits, t.offPeakPerKwh) },
+    { label: "peak", units: peakUnits, ratePerKwh: t.peakPerKwh, amount: multiply(peakUnits, t.peakPerKwh) },
+  ];
+  const notes: string[] = [];
+  let fixed: Charges["fixed"] = null;
+  const half = input.sanctionedLoadKw !== undefined ? input.sanctionedLoadKw / 2 : undefined;
+  const basis = Math.max(half ?? 0, input.mdiKw ?? 0);
+  if (basis > 0) {
+    fixed = { sanctionedLoadKw: basis, ratePerKwMonth: t.fixedPerKwMonth, amount: multiply(basis, t.fixedPerKwMonth) };
+    if (input.mdiKw === undefined) notes.push("MDI unknown: fixed charge uses 50% of sanctioned load.");
+  } else {
+    notes.push("Sanctioned load and MDI unknown: fixed charge not calculated.");
+  }
+  const energyTotal = add(...lines.map((l) => l.amount));
+  return {
+    category: "unprotected",
+    isTou: true,
+    requestedCategory: input.category,
+    units: input.units,
+    slab: { from: 1, to: Infinity, ratePerKwh: t.offPeakPerKwh, fixedPerKwMonth: t.fixedPerKwMonth },
+    energy: { lines, total: energyTotal },
+    fixed,
+    minimumChargeApplied: false,
+    total: add(energyTotal, fixed?.amount ?? 0),
     notes,
   };
 }

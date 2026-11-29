@@ -1,7 +1,8 @@
 import { computeCharges } from "./charges.js";
+import { computeFullBill, type FullBill } from "./fullbill.js";
 import { add, sub } from "./money.js";
 import { protectedEligibility, type Eligibility } from "./status.js";
-import type { Category, Charges, Phase, TariffTable } from "./types.js";
+import type { Adjustments, Category, Charges, Phase, TariffTable } from "./types.js";
 import { protectedCliffCost, slabSaving, type CliffCost, type SlabSaving } from "./whatif.js";
 
 /** Differences up to this many rupees are treated as rounding. */
@@ -18,7 +19,17 @@ export interface BillCharges {
   gst?: number;
   incomeTax?: number;
   tvFee?: number;
+  meterRent?: number;
   other?: { label: string; amount: number }[];
+  /** 2026 web bills: "Total Electricity Charges" (energy, fixed, surcharges and adjustments together). */
+  totalElectricity?: number;
+  subsidy?: number;
+  netElectricity?: number;
+  /** 2026 web bills: "Taxes" (duty and GST together). */
+  taxes?: number;
+  installment?: number;
+  /** "Adjustments" line (a correction to the bill, not the fuel/quarterly adjustment). */
+  billAdjustment?: number;
 }
 
 /** A bill after extraction and the user's confirmation. */
@@ -33,6 +44,13 @@ export interface BillInput {
   multiplier?: number;
   /** Units of previous months, most recent first. */
   history?: number[];
+  /** The same history with months (YYYY-MM), used to find the fuel-adjustment reference month. */
+  monthlyHistory?: { month: string; units: number }[];
+  /** YYYY-MM */
+  billingMonth?: string;
+  /** Time-of-use meter split (tariff A-1b). */
+  tou?: { peakUnits: number; offPeakUnits: number };
+  mdiKw?: number;
   charges: BillCharges;
   /** Current month's bill before arrears. */
   currentBill?: number;
@@ -52,7 +70,10 @@ export type FlagCode =
   | "ARREARS"
   | "LOST_PROTECTED"
   | "UNCERTAIN_RATE"
-  | "ASSUMPTION";
+  | "ASSUMPTION"
+  | "BILL_MISMATCH"
+  | "BILL_REPRODUCED"
+  | "PARTIAL_CHECK";
 
 export interface Flag {
   code: FlagCode;
@@ -74,6 +95,8 @@ export interface AuditResult {
   verdict: "looks-correct" | "check" | "possible-overcharge" | "possible-undercharge";
   slabSaving: SlabSaving | null;
   cliff: CliffCost | null;
+  /** Every line of the bill rebuilt from the tariff, when this bill month's adjustments are known. */
+  fullBill: FullBill | null;
 }
 
 const rs = (n: number) => `Rs. ${n.toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -114,13 +137,13 @@ function chooseCategory(bill: BillInput, eligibility: Eligibility, tariff: Tarif
 }
 
 /** Compares a confirmed bill with the official tariff and lists everything that looks wrong. */
-export function auditBill(bill: BillInput, tariff: TariffTable): AuditResult {
+export function auditBill(bill: BillInput, tariff: TariffTable, adjustments: Adjustments | null = null): AuditResult {
   const flags: Flag[] = [];
   const history = bill.history ?? [];
   const eligibility = protectedEligibility(history, tariff);
 
-  // 1. Meter readings must add up to the billed units.
-  if (bill.previousReading !== undefined && bill.currentReading !== undefined) {
+  // 1. Meter readings must add up to the billed units (ToU meters have two rows, so the single pair can't be checked).
+  if (bill.previousReading !== undefined && bill.currentReading !== undefined && !bill.tou) {
     const fromReadings = (bill.currentReading - bill.previousReading) * (bill.multiplier ?? 1);
     if (fromReadings !== bill.units) {
       flags.push({
@@ -133,10 +156,13 @@ export function auditBill(bill: BillInput, tariff: TariffTable): AuditResult {
   }
 
   // 2. Which category the bill should use, then recompute it.
-  const statusCategory = chooseCategory(bill, eligibility, tariff, flags);
+  // Time-of-use connections (5 kW and above) have no protected/unprotected slabs.
+  const statusCategory: Category = bill.tou ? "unprotected" : chooseCategory(bill, eligibility, tariff, flags);
   const load = bill.sanctionedLoadKw === undefined ? {} : { sanctionedLoadKw: bill.sanctionedLoadKw };
   const phase = bill.phase === undefined ? {} : { phase: bill.phase };
-  const expected = computeCharges({ units: bill.units, category: statusCategory, ...load, ...phase }, tariff);
+  const tou = bill.tou ? { tou: bill.tou } : {};
+  const mdi = bill.mdiKw === undefined ? {} : { mdiKw: bill.mdiKw };
+  const expected = computeCharges({ units: bill.units, category: statusCategory, ...load, ...phase, ...tou, ...mdi }, tariff);
   const expectedCategory = expected.category;
 
   if (expected.requestedCategory === "protected" && expected.category === "unprotected") {
@@ -171,8 +197,13 @@ export function auditBill(bill: BillInput, tariff: TariffTable): AuditResult {
 
   // 4. The printed lines must add up to the printed current bill.
   const c = bill.charges;
-  const printed = [c.energy, c.fixed, c.fcSurcharge, c.fca, c.qta, c.electricityDuty, c.gst, c.incomeTax, c.tvFee, ...(c.other ?? []).map((o) => o.amount)]
+  let printed = [c.energy, c.fixed, c.fcSurcharge, c.fca, c.qta, c.meterRent, c.electricityDuty, c.gst, c.incomeTax, c.tvFee, ...(c.other ?? []).map((o) => o.amount)]
     .filter((v): v is number => v !== undefined);
+  const aggregate = c.netElectricity ?? c.totalElectricity;
+  if (printed.length === 0 && aggregate !== undefined) {
+    // 2026 web bills print only the totals.
+    printed = [aggregate, c.taxes].filter((v): v is number => v !== undefined);
+  }
   if (bill.currentBill !== undefined && printed.length > 0) {
     const sum = add(...printed);
     const diff = sub(bill.currentBill, sum);
@@ -186,19 +217,63 @@ export function auditBill(bill: BillInput, tariff: TariffTable): AuditResult {
     }
   }
   if (bill.totalPayable !== undefined && bill.currentBill !== undefined) {
-    const want = add(bill.currentBill, bill.arrears ?? 0);
+    const want = add(bill.currentBill, bill.arrears ?? 0, c.installment ?? 0, c.billAdjustment ?? 0);
     const diff = sub(bill.totalPayable, want);
     if (Math.abs(diff) > TOLERANCE_RS) {
       flags.push({
         code: "PAYABLE_MISMATCH",
         severity: "warning",
-        message: `Payable amount ${rs(bill.totalPayable)} is not current bill + arrears (${rs(want)}).`,
+        message: `Payable amount ${rs(bill.totalPayable)} is not current bill + arrears + installments + adjustments (${rs(want)}).`,
         amount: diff,
       });
     }
   }
 
-  // 5. Context: spikes and arrears.
+  // 5. The whole bill, rebuilt line by line (needs this bill month's fuel and quarterly adjustments).
+  let fullBill: FullBill | null = null;
+  if (adjustments) {
+    const fpaMonth = adjustments.fpa?.referenceMonth;
+    const fpaUnits = bill.monthlyHistory?.find((h) => h.month === fpaMonth)?.units;
+    const fpa = fpaUnits === undefined ? {} : { fpaUnits };
+    // Meter rent is charged on some connections only; when the bill doesn't itemise it, use whichever fits.
+    const rents = c.meterRent !== undefined ? [c.meterRent] : [tariff.meterRent, 0];
+    const target = bill.currentBill ?? (aggregate !== undefined && c.taxes !== undefined ? add(aggregate, c.taxes) : undefined);
+    const candidates = rents.map((meterRent) => computeFullBill(expected, { adjustments, ...fpa, meterRent }, tariff));
+    fullBill =
+      target === undefined
+        ? candidates[0]!
+        : candidates.reduce((best, x) => (Math.abs(sub(target, x.currentBill)) < Math.abs(sub(target, best.currentBill)) ? x : best));
+
+    if (target !== undefined) {
+      const diff = sub(target, fullBill.currentBill);
+      const complete = fullBill.fpaApplied !== null;
+      if (Math.abs(diff) <= TOLERANCE_RS && complete) {
+        flags.push({
+          code: "BILL_REPRODUCED",
+          severity: "info",
+          message: `We rebuilt every line of this bill from the official tariff (energy, fixed, FC surcharge, fuel and quarterly adjustments, duty and GST): ${rs(fullBill.currentBill)}. Your bill says ${rs(target)}.`,
+        });
+      } else if (Math.abs(diff) > TOLERANCE_RS) {
+        const itemised = c.energy !== undefined || c.fixed !== undefined;
+        if (complete && !itemised && diff > 0) overcharge = add(overcharge, diff);
+        if (complete && !itemised && diff < 0) undercharge = add(undercharge, -diff);
+        flags.push({
+          code: "BILL_MISMATCH",
+          severity: complete ? "error" : "warning",
+          message: `Rebuilt from the official tariff, this month's bill should be about ${rs(fullBill.currentBill)}, but it says ${rs(target)} (${diff > 0 ? "higher" : "lower"} by ${rs(Math.abs(diff))}).${complete ? "" : " The fuel adjustment could not be included, so this is approximate."}`,
+          amount: diff,
+        });
+      }
+    }
+  } else if (aggregate !== undefined || bill.currentBill !== undefined) {
+    flags.push({
+      code: "PARTIAL_CHECK",
+      severity: "info",
+      message: `The fuel and quarterly adjustments for ${bill.billingMonth ?? "this bill month"} are not in our data yet, so only the energy and fixed charges were checked.`,
+    });
+  }
+
+  // 6. Context: spikes and arrears.
   const recent = history.slice(0, 6);
   if (recent.length >= 3) {
     const avg = recent.reduce((a, b) => a + b, 0) / recent.length;
@@ -226,8 +301,9 @@ export function auditBill(bill: BillInput, tariff: TariffTable): AuditResult {
     flags,
     overchargeEstimate: overcharge,
     verdict,
-    slabSaving: slabSaving({ units: bill.units, category: statusCategory, ...load, ...phase }, tariff),
-    cliff: protectedCliffCost(bill.units, history, bill.sanctionedLoadKw, tariff),
+    slabSaving: bill.tou ? null : slabSaving({ units: bill.units, category: statusCategory, ...load, ...phase }, tariff),
+    cliff: bill.tou ? null : protectedCliffCost(bill.units, history, bill.sanctionedLoadKw, tariff),
+    fullBill,
   };
   if (bill.category) result.billedCategory = bill.category;
   return result;

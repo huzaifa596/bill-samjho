@@ -7,8 +7,8 @@ import {
 
 const client = new BedrockRuntimeClient({});
 
-/** Set by the stack: Amazon Nova Pro (APAC profile) by default, Claude Haiku 4.5 (AU profile) with -c model=claude. */
-export const MODEL_ID = process.env.BEDROCK_MODEL_ID ?? "apac.amazon.nova-pro-v1:0";
+/** Set by the stack: Amazon Nova 2 Lite (global profile) by default, Claude Haiku 4.5 (AU profile) with -c model=claude. */
+export const MODEL_ID = process.env.BEDROCK_MODEL_ID ?? "global.amazon.nova-2-lite-v1:0";
 
 /**
  * Calls Bedrock with one forced tool, so the answer is always a JSON object matching `schema`.

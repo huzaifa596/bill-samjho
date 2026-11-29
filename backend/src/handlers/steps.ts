@@ -6,7 +6,7 @@ import { extractionJsonSchema, normalizeExtraction, toBillInput, type ExtractedB
 import { callTool, imageBlock, MODEL_ID } from "../lib/bedrock.js";
 import { getBill, jsonSafe, updateBill } from "../lib/db.js";
 import { billIdFromKey, MAX_IMAGE_BYTES } from "../lib/ids.js";
-import { tariff } from "../lib/tariff.js";
+import { adjustmentsForMonth, tariff } from "../lib/tariff.js";
 
 const s3 = new S3Client({});
 
@@ -47,7 +47,7 @@ export async function awaitConfirmation(input: { billId: string; taskToken: stri
 /** Step 3: recompute and audit the confirmed bill with the tariff engine (plain code, no LLM). */
 export async function audit(input: { billId: string; confirmed: ExtractedBill }) {
   const confirmed = normalizeExtraction(input.confirmed);
-  const result = auditBill(toBillInput(confirmed), tariff);
+  const result = auditBill(toBillInput(confirmed), tariff, adjustmentsForMonth(confirmed.billingMonth));
   await updateBill(input.billId, { audit: jsonSafe(result) });
   return { billId: input.billId };
 }
@@ -57,7 +57,7 @@ export async function explain(input: { billId: string }) {
   const item = await getBill(input.billId);
   if (!item?.confirmed) throw new Error(`No confirmed bill for ${input.billId}.`);
   const confirmed = normalizeExtraction(item.confirmed);
-  const result = auditBill(toBillInput(confirmed), tariff);
+  const result = auditBill(toBillInput(confirmed), tariff, adjustmentsForMonth(confirmed.billingMonth));
 
   let explanation: Explanation;
   try {

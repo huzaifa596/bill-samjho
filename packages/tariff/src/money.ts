@@ -2,9 +2,14 @@
 export const toPaisa = (rupees: number): number => Math.round(rupees * 100);
 export const toRupees = (paisa: number): number => Math.round(paisa) / 100;
 
-/** units x rate, rounded to the paisa. */
-export const multiply = (quantity: number, rupeeRate: number): number =>
-  toRupees(Math.round(quantity * toPaisa(rupeeRate)));
+/**
+ * quantity x rate, rounded to the paisa. Exact integer maths: quantity to 3 decimals (kW like 2.501),
+ * rate to 4 decimals (adjustments like 2.3673/kWh), so neither is rounded before multiplying.
+ */
+export const multiply = (quantity: number, rupeeRate: number): number => {
+  const product = Math.round(quantity * 1000) * Math.round(rupeeRate * 10000); // units of 1e-7 rupees
+  return toRupees(Math.round(product / 100000));
+};
 
 export const add = (...amounts: number[]): number =>
   toRupees(amounts.reduce((sum, a) => sum + toPaisa(a), 0));

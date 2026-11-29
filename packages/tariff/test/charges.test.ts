@@ -123,7 +123,7 @@ describe("input handling", () => {
     expect(() => parseTariff(broken)).toThrow(/not contiguous/);
   });
 
-  it("keeps the protected 6-month rule marked unverified until confirmed", () => {
-    expect(tariff.protectedRule).toEqual({ maxUnits: 200, months: 6, verified: false });
+  it("marks the 6-month rule as corroborated by real bills", () => {
+    expect(tariff.protectedRule).toEqual({ maxUnits: 200, months: 6, verified: true });
   });
 });

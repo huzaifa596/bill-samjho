@@ -1,4 +1,4 @@
-import type { Category, Slab, TariffTable } from "./types.js";
+import type { Adjustments, Category, Slab, TariffTable } from "./types.js";
 
 type Json = Record<string, unknown>;
 
@@ -55,6 +55,10 @@ export function parseTariff(raw: unknown, id = "lesco-residential"): TariffTable
   const minimum = obj(root.minimum_monthly_charge, "minimum_monthly_charge");
   const rules = obj(root.rules_not_in_this_document, "rules_not_in_this_document");
   const protectedStatus = obj(rules.protected_status, "rules_not_in_this_document.protected_status");
+  const tou = obj(root.sanctioned_load_5kw_and_above_tou, "sanctioned_load_5kw_and_above_tou");
+  const fc = obj(root.fc_surcharge_per_kwh, "fc_surcharge_per_kwh");
+  const taxes = obj(root.taxes, "taxes");
+  const meterRent = obj(root.meter_rent, "meter_rent");
 
   const categories: Category[] = ["lifeline", "protected", "unprotected"];
   const slabs = {} as Record<Category, Slab[]>;
@@ -83,5 +87,36 @@ export function parseTariff(raw: unknown, id = "lesco-residential"): TariffTable
       months: 6,
       verified: !String(protectedStatus.status ?? "").startsWith("UNVERIFIED"),
     },
+    tou: {
+      peakPerKwh: num(tou.peak_per_kwh, "tou.peak_per_kwh"),
+      offPeakPerKwh: num(tou.off_peak_per_kwh, "tou.off_peak_per_kwh"),
+      fixedPerKwMonth: num(tou.fixed_per_kw_month, "tou.fixed_per_kw_month"),
+    },
+    fcSurchargePerKwh: {
+      protected: num(fc.protected, "fc_surcharge_per_kwh.protected"),
+      unprotected: num(fc.unprotected, "fc_surcharge_per_kwh.unprotected"),
+      lifeline: num(fc.lifeline, "fc_surcharge_per_kwh.lifeline"),
+      tou: num(fc.tou, "fc_surcharge_per_kwh.tou"),
+    },
+    taxes: {
+      electricityDutyRate: num(taxes.electricity_duty_rate, "taxes.electricity_duty_rate"),
+      gstRate: num(taxes.gst_rate, "taxes.gst_rate"),
+    },
+    meterRent: num(meterRent.amount, "meter_rent.amount"),
   };
+}
+
+/** Parses data/tariffs/adjustments.json and returns the adjustments for one bill month (YYYY-MM), if known. */
+export function adjustmentsFor(raw: unknown, billMonth: string | null | undefined): Adjustments | null {
+  if (!billMonth) return null;
+  const root = obj(raw, "adjustments");
+  const entry = root[billMonth];
+  if (entry === undefined) return null;
+  const e = obj(entry, billMonth);
+  const result: Adjustments = { qtaPerKwh: num(e.qta_per_kwh, `${billMonth}.qta_per_kwh`) };
+  if (e.fpa !== undefined) {
+    const f = obj(e.fpa, `${billMonth}.fpa`);
+    result.fpa = { referenceMonth: str(f.reference_month, `${billMonth}.fpa.reference_month`), ratePerKwh: num(f.rate_per_kwh, `${billMonth}.fpa.rate_per_kwh`) };
+  }
+  return result;
 }

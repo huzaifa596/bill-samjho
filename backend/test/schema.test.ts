@@ -75,7 +75,7 @@ describe("printed charge lines are mapped to fields by code", () => {
         { label: "Water conservancy", amount: 10 },
       ],
     });
-    expect(bill.charges).toEqual({
+    expect(bill.charges).toMatchObject({
       energy: 7050.3,
       fixed: 700,
       fcSurcharge: 687.99,
@@ -104,6 +104,48 @@ describe("printed charge lines are mapped to fields by code", () => {
   });
 });
 
+describe("2026 web-bill layout", () => {
+  it("maps the totals-only charge section and time-of-use meter rows", () => {
+    const bill = normalizeExtraction({
+      billingMonth: "2026-11",
+      tariffCode: "A-1b(03)T",
+      sanctionedLoadKw: 5,
+      mdiKw: 2.501,
+      units: null,
+      meterRows: [
+        { previousReading: 20849, presentReading: 20934, units: 85 },
+        { previousReading: 4392, presentReading: 4414, units: 22 },
+      ],
+      govtNotice: { billWithoutSubsidy: 3475, subsidy: 1740 },
+      chargeLines: [
+        { label: "Total Electricity Charges", amount: 6911.93 },
+        { label: "Subsidies", amount: 0 },
+        { label: "Net Electricity Charges", amount: 6911.93 },
+        { label: "Taxes", amount: 1330.07 },
+        { label: "Current Bill", amount: 8242 },
+        { label: "Arrears", amount: 8424 },
+        { label: "Installment", amount: 0 },
+        { label: "Adjustments", amount: 0 },
+        { label: "Grand Total", amount: 16666 },
+      ],
+    });
+    expect(bill.units).toBe(107);
+    expect(bill.tou).toEqual({ offPeakUnits: 85, peakUnits: 22 });
+    expect(bill.mdiKw).toBe(2.501);
+    expect(bill.govtNotice).toEqual({ billWithoutSubsidy: 3475, subsidy: 1740 });
+    expect(bill.charges).toMatchObject({ totalElectricity: 6911.93, netElectricity: 6911.93, taxes: 1330.07, subsidy: 0, installment: 0, billAdjustment: 0, fca: null, qta: null });
+    expect([bill.currentBill, bill.arrears, bill.totalPayable]).toEqual([8242, 8424, 16666]);
+    const input = toBillInput(bill);
+    expect(input.tou).toEqual({ offPeakUnits: 85, peakUnits: 22 });
+    expect(input.charges).toMatchObject({ totalElectricity: 6911.93, taxes: 1330.07 });
+  });
+
+  it("rejects peak + off-peak that don't add up to the units", () => {
+    const bill = normalizeExtraction({ units: 100, tou: { offPeakUnits: 85, peakUnits: 22 } });
+    expect(() => toBillInput(bill)).toThrow(ValidationError);
+  });
+});
+
 describe("toBillInput", () => {
   it("maps a confirmed bill to the engine input, history newest first without the bill's own month", () => {
     const input = toBillInput(
@@ -125,7 +167,12 @@ describe("toBillInput", () => {
       units: 213,
       category: "unprotected",
       sanctionedLoadKw: 1,
+      billingMonth: "2026-10",
       history: [180, 150],
+      monthlyHistory: [
+        { month: "2026-09", units: 180 },
+        { month: "2026-05", units: 150 },
+      ],
       charges: { energy: 7050.3, fixed: 350 },
       currentBill: 9000,
     });

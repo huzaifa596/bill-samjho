@@ -41,8 +41,8 @@ describe("auditBill", () => {
     expect(r.verdict).toBe("possible-overcharge");
     expect(r.overchargeEstimate).toBe(3109);
     expect(r.flags.map((f) => f.code)).toEqual(expect.arrayContaining(["CATEGORY_MISMATCH", "ENERGY_MISMATCH"]));
-    // The 6-month rule is unverified, so the category flag is a warning, not an error.
-    expect(r.flags.find((f) => f.code === "CATEGORY_MISMATCH")?.severity).toBe("warning");
+    // The 6-month rule is corroborated by real bills, so this is an error.
+    expect(r.flags.find((f) => f.code === "CATEGORY_MISMATCH")?.severity).toBe("error");
   });
 
   it("explains a protected household crossing 200 units, with the cliff cost", () => {

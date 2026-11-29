@@ -15,7 +15,11 @@ export interface ExtractedBill {
   previousReading: number | null;
   currentReading: number | null;
   multiplier: number | null;
+  /** Maximum demand indicator (kW), printed as MDI. */
+  mdiKw: number | null;
   units: number | null;
+  /** Time-of-use meters print two rows: off-peak first, then peak. */
+  tou: { offPeakUnits: number; peakUnits: number } | null;
   /** Monthly units history printed on the bill. */
   history: { month: string; units: number }[];
   charges: {
@@ -28,11 +32,21 @@ export interface ExtractedBill {
     gst: number | null;
     incomeTax: number | null;
     tvFee: number | null;
+    meterRent: number | null;
+    /** 2026 web bills print these totals instead of the itemised lines above. */
+    totalElectricity: number | null;
+    subsidy: number | null;
+    netElectricity: number | null;
+    taxes: number | null;
+    installment: number | null;
+    billAdjustment: number | null;
     other: { label: string; amount: number }[];
   };
   currentBill: number | null;
   arrears: number | null;
   totalPayable: number | null;
+  /** Government notice on 2026 bills: "your bill would be Rs X; the government gives you Rs Y subsidy". */
+  govtNotice: { billWithoutSubsidy: number | null; subsidy: number | null } | null;
   /** Field names the model could not read clearly. The confirm screen highlights these. */
   uncertainFields: string[];
   notes: string | null;
@@ -67,7 +81,23 @@ export const extractionJsonSchema = {
     previousReading: NUM,
     currentReading: NUM,
     multiplier: { ...NUM, description: "Meter multiplying factor (MF), usually 1." },
-    units: { ...NUM, description: "Units (kWh) billed this month." },
+    mdiKw: { ...NUM, description: "MDI (maximum demand) in kW, if printed." },
+    units: { ...NUM, description: "Total units (kWh) billed this month. If the meter table has several rows, the sum of the rows." },
+    meterRows: {
+      type: "array",
+      description: "Every row of the meter reading table, top to bottom (time-of-use meters have two rows).",
+      items: {
+        type: "object",
+        properties: { previousReading: NUM, presentReading: NUM, units: { type: "number" } },
+        required: ["previousReading", "presentReading", "units"],
+      },
+    },
+    govtNotice: {
+      type: ["object", "null"],
+      description:
+        "The Urdu government subsidy notice, if present: 'aap ka mojooda bijli ka bill X rupay hai. Hukoomat-e-Pakistan aap ko Y rupay ki subsidy de rahi hai'.",
+      properties: { billWithoutSubsidy: NUM, subsidy: NUM },
+    },
     history: {
       type: "array",
       description: "The monthly consumption history table, one entry per month shown.",
@@ -99,7 +129,8 @@ export const extractionJsonSchema = {
   },
   required: [
     "isElectricityBill", "utility", "billingMonth", "dueDate", "tariffCode", "category", "sanctionedLoadKw", "phase",
-    "previousReading", "currentReading", "multiplier", "units", "history", "chargeLines", "uncertainFields", "notes",
+    "previousReading", "currentReading", "multiplier", "mdiKw", "units", "meterRows", "govtNotice", "history", "chargeLines",
+    "uncertainFields", "notes",
   ],
 } as const;
 
@@ -158,7 +189,14 @@ type TotalField = "currentBill" | "arrears" | "totalPayable";
 /** Printed label -> field. Order matters: the first match wins (e.g. "F.C SURCHARGE" before fuel adjustment). */
 const LABEL_RULES: [RegExp, ChargeField | TotalField | "skip"][] = [
   [/after\s+due\s+date|l\.?\s?p\.?\s*surcharge|late\s+payment/i, "skip"],
-  [/within\s+due\s+date|total\s+payable|amount\s+payable|^payable/i, "totalPayable"],
+  [/within\s+due\s+date|total\s+payable|amount\s+payable|^payable|grand\s+total/i, "totalPayable"],
+  [/net\s+electricity/i, "netElectricity"],
+  [/total\s+electricity/i, "totalElectricity"],
+  [/subsid/i, "subsidy"],
+  [/^taxes$/i, "taxes"],
+  [/install?ment/i, "installment"],
+  [/^adjustments?$/i, "billAdjustment"],
+  [/meter\s+rent|\bm-?\s?rent\b/i, "meterRent"],
   [/current\s+bill/i, "currentBill"],
   [/arrear/i, "arrears"],
   [/cost\s+of\s+electricity|energy\s+charge|^energy\b|variable\s+charge/i, "energy"],
@@ -177,7 +215,8 @@ const LABEL_RULES: [RegExp, ChargeField | TotalField | "skip"][] = [
 export function mapChargeLines(lines: { label: string; amount: number }[]) {
   const charges: ExtractedBill["charges"] = {
     energy: null, fixed: null, fcSurcharge: null, fca: null, qta: null, electricityDuty: null, gst: null,
-    incomeTax: null, tvFee: null, other: [],
+    incomeTax: null, tvFee: null, meterRent: null, totalElectricity: null, subsidy: null, netElectricity: null, taxes: null,
+    installment: null, billAdjustment: null, other: [],
   };
   const totals: Record<TotalField, number | null> = { currentBill: null, arrears: null, totalPayable: null };
   for (const { label, amount } of lines) {
@@ -214,6 +253,20 @@ export function normalizeExtraction(input: unknown): ExtractedBill {
   }
   const others = Array.isArray(c.other) ? c.other : [];
 
+  // Time-of-use: from the confirm form (r.tou) or from two meter rows (off-peak first, then peak).
+  const rows = (Array.isArray(r.meterRows) ? r.meterRows : []).filter(isObj).map((m) => nonNegInt(m.units));
+  let tou: ExtractedBill["tou"] = null;
+  if (isObj(r.tou)) {
+    const off = nonNegInt(r.tou.offPeakUnits);
+    const peak = nonNegInt(r.tou.peakUnits);
+    if (off !== null && peak !== null) tou = { offPeakUnits: off, peakUnits: peak };
+  } else if (rows.length === 2 && rows[0] != null && rows[1] != null) {
+    tou = { offPeakUnits: rows[0], peakUnits: rows[1] };
+  }
+  let units = nonNegInt(r.units);
+  if (tou && units === null) units = tou.offPeakUnits + tou.peakUnits;
+  const notice = isObj(r.govtNotice) ? r.govtNotice : null;
+
   return {
     isElectricityBill: r.isElectricityBill !== false,
     utility: toStr(r.utility, 40),
@@ -226,7 +279,9 @@ export function normalizeExtraction(input: unknown): ExtractedBill {
     previousReading: nonNegInt(r.previousReading),
     currentReading: nonNegInt(r.currentReading),
     multiplier: positive(r.multiplier),
-    units: nonNegInt(r.units),
+    mdiKw: positive(r.mdiKw),
+    units,
+    tou,
     history: history
       .filter(isObj)
       .map((h) => ({ month: toMonth(h.month), units: nonNegInt(h.units) }))
@@ -242,6 +297,13 @@ export function normalizeExtraction(input: unknown): ExtractedBill {
       gst: toNumber(c.gst),
       incomeTax: toNumber(c.incomeTax),
       tvFee: toNumber(c.tvFee),
+      meterRent: toNumber(c.meterRent),
+      totalElectricity: toNumber(c.totalElectricity),
+      subsidy: toNumber(c.subsidy),
+      netElectricity: toNumber(c.netElectricity),
+      taxes: toNumber(c.taxes),
+      installment: toNumber(c.installment),
+      billAdjustment: toNumber(c.billAdjustment),
       other: others
         .filter(isObj)
         .map((o) => ({ label: toStr(o.label, 60), amount: toNumber(o.amount) }))
@@ -251,6 +313,10 @@ export function normalizeExtraction(input: unknown): ExtractedBill {
     currentBill: toNumber(totals.currentBill),
     arrears: toNumber(totals.arrears),
     totalPayable: toNumber(totals.totalPayable),
+    govtNotice:
+      notice && (toNumber(notice.billWithoutSubsidy) !== null || toNumber(notice.subsidy) !== null)
+        ? { billWithoutSubsidy: toNumber(notice.billWithoutSubsidy), subsidy: toNumber(notice.subsidy) }
+        : null,
     uncertainFields: (Array.isArray(r.uncertainFields) ? r.uncertainFields : [])
       .map((f) => toStr(f, 40))
       .filter((f): f is string => f !== null)
@@ -265,12 +331,12 @@ export function normalizeExtraction(input: unknown): ExtractedBill {
  */
 export function toBillInput(bill: ExtractedBill): BillInput {
   if (bill.units === null) throw new ValidationError("Units consumed is required.");
-  const history = [...bill.history]
+  const monthlyHistory = [...bill.history]
     .filter((h) => h.month !== bill.billingMonth)
-    .sort((a, b) => b.month.localeCompare(a.month))
-    .map((h) => h.units);
+    .sort((a, b) => b.month.localeCompare(a.month));
+  const history = monthlyHistory.map((h) => h.units);
 
-  const input: BillInput = { units: bill.units, history, charges: {} };
+  const input: BillInput = { units: bill.units, history, monthlyHistory, charges: {} };
   const set = <K extends keyof BillInput>(key: K, value: BillInput[K] | null) => {
     if (value !== null && value !== undefined) input[key] = value;
   };
@@ -280,6 +346,14 @@ export function toBillInput(bill: ExtractedBill): BillInput {
   set("previousReading", bill.previousReading);
   set("currentReading", bill.currentReading);
   set("multiplier", bill.multiplier);
+  set("billingMonth", bill.billingMonth);
+  set("mdiKw", bill.mdiKw);
+  if (bill.tou) {
+    if (bill.tou.offPeakUnits + bill.tou.peakUnits !== bill.units) {
+      throw new ValidationError("Peak and off-peak units must add up to the units used.");
+    }
+    input.tou = bill.tou;
+  }
   set("currentBill", bill.currentBill);
   set("arrears", bill.arrears);
   set("totalPayable", bill.totalPayable);

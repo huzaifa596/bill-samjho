@@ -29,9 +29,11 @@ const handlers = path.join(root, "backend/src/handlers");
 /**
  * Bedrock models, called through cross-Region inference profiles that stay in AU/APAC.
  * Claude needs the one-time Anthropic use-case form in the Bedrock console; until that is submitted,
- * Amazon Nova Pro (no form needed) does both jobs. Switch with: cdk deploy -c model=claude
+ * Amazon Nova 2 Lite (no form needed) does both jobs. Switch with: cdk deploy -c model=claude (or model=nova for Nova Pro)
  */
 const MODELS = {
+  // Default: read all three real Nov-2026 LESCO web bills correctly (Nova Pro mixed up the history table).
+  nova2: { profile: "global.amazon.nova-2-lite-v1:0", foundation: "amazon.nova-2-lite-v1:0" },
   nova: { profile: "apac.amazon.nova-pro-v1:0", foundation: "amazon.nova-pro-v1:0" },
   claude: { profile: "au.anthropic.claude-haiku-4-5-20251001-v1:0", foundation: "anthropic.claude-haiku-4-5-20251001-v1:0" },
 } as const;
@@ -39,7 +41,8 @@ const MODELS = {
 export class BillSamjhoStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
-    const modelChoice = this.node.tryGetContext("model") === "claude" ? "claude" : "nova";
+    const requested = this.node.tryGetContext("model") as string | undefined;
+    const modelChoice: keyof typeof MODELS = requested === "claude" || requested === "nova" ? requested : "nova2";
     const model = MODELS[modelChoice];
 
     // ---------- storage ----------
@@ -100,8 +103,10 @@ export class BillSamjhoStack extends Stack {
       actions: ["bedrock:InvokeModel"],
       resources: Object.values(MODELS).flatMap((m) => [
         `arn:aws:bedrock:${this.region}:${this.account}:inference-profile/${m.profile}`,
-        // A cross-Region profile routes each request to the foundation model in one of its Regions.
+        // A cross-Region profile routes each request to the foundation model in one of its Regions
+        // (global profiles use the Region-less ARN).
         `arn:aws:bedrock:*::foundation-model/${m.foundation}`,
+        `arn:aws:bedrock:::foundation-model/${m.foundation}`,
       ]),
     });
     extractFn.addToRolePolicy(invokeModel);

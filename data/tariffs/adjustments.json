@@ -1,0 +1,11 @@
+{
+  "$comment": "Monthly/quarterly adjustments by BILL month (YYYY-MM). FPA applies to the units of the reference month in the bill's history table. Not applied to lifeline consumers.",
+  "2026-11": {
+    "qta_per_kwh": 0.5194,
+    "fpa": {
+      "reference_month": "2026-09",
+      "rate_per_kwh": 2.3673
+    },
+    "source": "Real Nov-2026 LESCO bills (QR breakdown: 'FPA SEP-26 @ 2.3673', Q-TRF-ADJ 38.44 for 74 units); NEPRA FCA decision for Sep 2026 dated 06-11-2026 and S.R.O. 1501(I)/2026 (QTA, 2nd quarter CY2026)."
+  }
+}
