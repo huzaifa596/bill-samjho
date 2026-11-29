@@ -11,13 +11,18 @@
   },
   "dependencies": {
     "@bill-samjho/tariff": "*",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.29",
     "pdfjs-dist": "^5.7.284",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "three": "^0.134.0",
+    "vanta": "^0.5.24"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.134.0",
     "@vitejs/plugin-react": "^5.0.0",
     "vite": "^7.0.0"
   }

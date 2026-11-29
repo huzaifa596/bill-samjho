@@ -116,8 +116,9 @@ export function GuardSetupView({ prefill, onCreated }: { prefill: GuardPrefill |
 
   return (
     <section className="guard">
-      <div className="section-head">
-        <h2>🛡️ {c.title}</h2>
+      <div className="page-hero">
+        <span className="pill">🛡️ {c.title}</span>
+        <h1>{lang === "ur" ? "۲۰۰ یونٹ سے پہلے خبردار" : "Get warned before you cross 200"}</h1>
         <p>{c.intro}</p>
       </div>
       <div className="card">
@@ -158,7 +159,7 @@ export function GuardSetupView({ prefill, onCreated }: { prefill: GuardPrefill |
   );
 }
 
-export function GuardDashboard({ guardId }: { guardId: string }) {
+export function GuardDashboard({ guardId, onNew }: { guardId: string; onNew?: () => void }) {
   const lang = useContext(LangContext);
   const c = COPY[lang];
   const [view, setView] = useState<GuardView | null>(null);
@@ -197,8 +198,8 @@ export function GuardDashboard({ guardId }: { guardId: string }) {
 
   return (
     <section className="guard">
-      <div className="section-head">
-        <h2>🛡️ {c.title}</h2>
+      <div className="page-hero compact">
+        <span className="pill">🛡️ {c.title}</span>
       </div>
       <div className={`verdict ${tone}`}>
         <span className="verdict-icon" aria-hidden>
@@ -272,6 +273,11 @@ export function GuardDashboard({ guardId }: { guardId: string }) {
         </ul>
         {g.alerts && <p className="muted small">📧 {c.alertsOn}</p>}
         <p className="muted small">🔖 {c.bookmark}</p>
+        {onNew && (
+          <button className="btn link small" onClick={onNew}>
+            + {lang === "ur" ? "نیا گارڈ شروع کریں" : "Start a new guard"}
+          </button>
+        )}
       </div>
     </section>
   );

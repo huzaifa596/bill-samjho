@@ -91,6 +91,18 @@ const strings = {
   guardButton: { en: "Start Slab Guard for this meter", ur: "اس میٹر کے لیے سلیب گارڈ شروع کریں" },
   showAll: { en: "Show all charge lines", ur: "تمام چارجز دکھائیں" },
   touTitle: { en: "Time-of-use units", ur: "پیک اور آف پیک یونٹ" },
+  navCheck: { en: "Check a bill", ur: "بل چیک کریں" },
+  navGuide: { en: "How to use", ur: "طریقہ استعمال" },
+  navHome: { en: "Home", ur: "ہوم" },
+  sideTipTitle: { en: "Tip", ur: "مشورہ" },
+  sideTip: { en: "The PDF web bill from LESCO's site reads best: no glare, no folds.", ur: "لیسکو ویب سائٹ کی پی ڈی ایف سب سے بہتر پڑھی جاتی ہے۔" },
+  dropTitle: { en: "Drop your bill here", ur: "اپنا بل یہاں ڈالیں" },
+  dropBody: { en: "A photo of the paper bill or the PDF web bill. Reading takes about 10–15 seconds.", ur: "کاغذی بل کی تصویر یا ویب بل کی پی ڈی ایف۔ پڑھنے میں ۱۰ سے ۱۵ سیکنڈ۔" },
+  tipsTitle: { en: "For the best result", ur: "بہترین نتیجے کے لیے" },
+  tip1: { en: "Whole page in frame, including the bill history table.", ur: "پورا صفحہ فریم میں، بل ہسٹری سمیت۔" },
+  tip2: { en: "Flat, bright, no glare or folds over the numbers.", ur: "سیدھا، روشن، نمبروں پر چمک یا تہہ نہ ہو۔" },
+  tip3: { en: "You'll confirm every number before anything is calculated.", ur: "حساب سے پہلے آپ ہر نمبر کنفرم کریں گے۔" },
+  newGuard: { en: "Start a new guard", ur: "نیا گارڈ شروع کریں" },
 } as const;
 
 export type StringKey = keyof typeof strings;
