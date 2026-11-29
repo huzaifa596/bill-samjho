@@ -167,8 +167,8 @@ Textract test call all succeed.
 
 | # | Phase | Done when | Est. |
 |---|---|---|---|
-| 1 | **Skeleton:** workspace layout, TypeScript config, lint, scripts | `npm run build` and `npm test` pass on an empty project | 30m |
-| 2 | **Tariff engine** in `packages/tariff` | Unit tests recompute every sample bill within ±Rs. 5 (or the gap is explained) | 1h |
+| 1 ✅ | **Skeleton:** workspace layout, TypeScript config, lint, scripts | `npm run build` and `npm test` pass on an empty project | 30m |
+| 2 🟡 | **Tariff engine** in `packages/tariff` | Unit tests recompute every sample bill within ±Rs. 5 (or the gap is explained). *36 tests from the official rates pass; tests against real bills wait for `data/bills/`.* | 1h |
 | 3 | **Extraction:** presigned upload, Textract, Bedrock JSON normalizer with strict schema | All sample bills extract into valid JSON; mistakes are listed | 1–1.5h |
 | 4 | **Pipeline:** CDK stack with S3, Step Functions, DynamoDB, API; deployed | Upload → extracted JSON appears in DynamoDB on the real AWS stack | 1h |
 | 5 | **Frontend core:** upload, confirm/edit screen, result card, flags, Urdu/English toggle | Full flow works on desktop and phone sizes against the deployed API | 1.5h |
@@ -177,6 +177,14 @@ Textract test call all succeed.
 | 8 | **Login (optional):** Cognito, guest mode kept | Sign-up/in works; guest mode still works | 45m |
 | 9 | **Deploy:** Amplify live link, CloudWatch dashboard, smoke test | A judge can open the link on a phone and finish the flow | 45m |
 | 10 | **Submission kit:** final README, architecture diagram, demo script, Devpost text, AI disclosure | Owner has recorded the 2–3 min video and submitted | 1.5h |
+
+### Progress
+- **Phase 1 (done, 29 Nov):** npm workspace, TypeScript (strict), Vitest. `npm run build`, `npm run typecheck` and `npm test` all pass.
+- **Phase 2 (engine done, real-bill check pending):** `packages/tariff` is plain code with no AWS and no LLM.
+  - `computeCharges`: protected consumers get the one-previous-slab benefit, unprotected consumers pay every unit at the slab rate, lifeline consumers get the minimum charge, and the fixed charge is per kW of sanctioned load.
+  - `auditBill`: checks the meter readings, the category against 6 months of history, energy and fixed charges (±Rs. 5), whether the lines add up, the payable amount, usage spikes and arrears.
+  - `slabSaving` and `protectedCliffCost`: the what-if numbers for the demo.
+  - All money is calculated in integer paisa.
 
 ### Timeline
 - **Sun 29 Nov:** Phase 0, then Phases 1–5.
