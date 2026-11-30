@@ -339,3 +339,10 @@ body.is-landing { background: #fff; }
 .tip { background: #f0f9ff; border-color: #bae6fd; }
 .subsidy { background: #f0f9ff; border-color: #bae6fd; }
 .letter-text { background: #f8fbfe; border-color: #cfe3f1; }
+.verdict.warn { background: #fffbeb; border-color: #fde68a; }
+.verdict.warn .verdict-icon { background: #f59e0b; }
+.verdict.bad { background: #fff1f2; border-color: #fecdd3; }
+.verdict.bad .verdict-icon { background: #e11d48; }
+.verdict.good { background: #f0fdf4; border-color: #bbf7d0; }
+.meter { background: #e0f2fe; }
+.meter-proj { background: #e11d48; }

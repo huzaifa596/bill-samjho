@@ -114,3 +114,20 @@ The model is the easy part. Making its output *verifiable* is the hard part. Spl
 
 - **In the product:** Amazon Bedrock (Amazon Nova 2 Lite) reads bill images and writes the Urdu/English explanation. All amounts are computed by deterministic code, not by the model.
 - **In development:** we used Claude Code (an AI coding assistant) for planning, writing code, tests and infrastructure, and for drafting this text. All code was written during the hackathon and reviewed, tested and deployed by the team, and we can explain and modify any part of it.
+
+## Project media (docs/media, 1440×960 @1.5x, synthetic sample bill only)
+
+| File | Caption |
+|---|---|
+| 01-hero-xray.jpg | Hover over the bill to X-ray it: the itemised lines hidden behind LESCO's two totals |
+| 02-how-it-works.jpg | From photo to answer in four steps |
+| 03-features.jpg | Everything a household needs |
+| 04-200-unit-cliff.jpg | One unit past 200: Rs. 2,655 → Rs. 7,400 |
+| 05-dashboard.jpg | Drop a photo or the PDF web bill |
+| 06-confirm-numbers.jpg | You confirm what the AI read before anything is calculated |
+| 07-result-rebuilt-bill.jpg | Every line rebuilt from NEPRA's tariff: Rs. 10,733.33 vs Rs. 10,733 printed |
+| 08-result-cliff-whatif.jpg | The 200-unit cliff, slab savings and a live what-if slider |
+| 09-complaint-letter.jpg | Ready-to-print complaint letter; personal details never leave the phone |
+| 10-slab-guard.jpg | Slab Guard: "you'll cross 200 around 13 Dec, keep to 5.5 units a day" |
+| 11-urdu-landing.jpg | Urdu first: right-to-left Nastaliq |
+| 12-mobile.jpg | Built for phones, in English and Urdu |
